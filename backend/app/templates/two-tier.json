@@ -1,0 +1,97 @@
+{
+  "id": "two-tier",
+  "title": "Two-tier application",
+  "description": "A web machine on a public network and a database machine on a private one. Only the web machine is reachable from outside, and SSH is limited to private ranges.",
+  "topology": {
+    "nodes": [
+      {
+        "kind": "internet",
+        "id": "inet",
+        "name": "internet"
+      },
+      {
+        "kind": "network",
+        "id": "front",
+        "name": "frontend",
+        "cidr": "10.1.1.0/24"
+      },
+      {
+        "kind": "network",
+        "id": "back",
+        "name": "backend",
+        "cidr": "10.1.2.0/24"
+      },
+      {
+        "kind": "vm",
+        "id": "web",
+        "name": "web",
+        "init": "nginx",
+        "ports": [
+          {
+            "protocol": "tcp",
+            "public_port": 8080,
+            "private_port": 80,
+            "cidr": "0.0.0.0/0"
+          },
+          {
+            "protocol": "tcp",
+            "public_port": 2222,
+            "private_port": 22,
+            "cidr": "10.0.0.0/8"
+          }
+        ]
+      },
+      {
+        "kind": "vm",
+        "id": "db",
+        "name": "db",
+        "init": "none",
+        "disk_size_gb": 20
+      }
+    ],
+    "edges": [
+      {
+        "id": "e1",
+        "source": "front",
+        "target": "inet"
+      },
+      {
+        "id": "e2",
+        "source": "web",
+        "target": "front"
+      },
+      {
+        "id": "e3",
+        "source": "web",
+        "target": "back"
+      },
+      {
+        "id": "e4",
+        "source": "db",
+        "target": "back"
+      }
+    ]
+  },
+  "layout": {
+    "inet": {
+      "x": 0,
+      "y": 70
+    },
+    "front": {
+      "x": 250,
+      "y": 56
+    },
+    "back": {
+      "x": 250,
+      "y": 300
+    },
+    "web": {
+      "x": 540,
+      "y": 20
+    },
+    "db": {
+      "x": 540,
+      "y": 300
+    }
+  }
+}

@@ -1,0 +1,167 @@
+import { useCallback, useEffect, useState } from "react";
+import { Dialog, Meters } from "./components/Bits";
+import { api, hasToken, setToken, whenSignedOut } from "./lib/api";
+import Activity from "./pages/Activity";
+import Designer from "./pages/Designer";
+import Login from "./pages/Login";
+import ProjectDetail from "./pages/ProjectDetail";
+import Projects from "./pages/Projects";
+import type { Catalog, Me, Project, StarterTemplate } from "./types/topology";
+
+type View =
+  | { name: "projects" }
+  | { name: "activity" }
+  | { name: "designer"; editing: Project | null; starter: StarterTemplate | null }
+  | { name: "detail"; projectId: string };
+
+export default function App() {
+  const [signedIn, setSignedIn] = useState(hasToken());
+  const [me, setMe] = useState<Me | null>(null);
+  const [catalog, setCatalog] = useState<Catalog | null>(null);
+  const [view, setView] = useState<View>({ name: "projects" });
+  const [profile, setProfile] = useState(false);
+  const [key, setKey] = useState("");
+  const [keyError, setKeyError] = useState<string | null>(null);
+
+  const signOut = useCallback(() => {
+    setToken(null);
+    setSignedIn(false);
+    setMe(null);
+    setView({ name: "projects" });
+  }, []);
+
+  useEffect(() => whenSignedOut(signOut), [signOut]);
+
+  const loadMe = useCallback(() => api.me().then(setMe).catch(() => undefined), []);
+
+  useEffect(() => {
+    if (!signedIn) return;
+    void loadMe();
+    api.catalog().then(setCatalog).catch(() => undefined);
+  }, [signedIn, loadMe]);
+
+  // Usage changes whenever a run finishes, so refresh it on navigation.
+  useEffect(() => {
+    if (signedIn) void loadMe();
+  }, [view, signedIn, loadMe]);
+
+  if (!signedIn) return <Login onSignedIn={() => setSignedIn(true)} />;
+  if (!me || !catalog) return <div className="signin dim">Loading.</div>;
+
+  const saveKey = async () => {
+    setKeyError(null);
+    try {
+      setMe(await api.setSshKey(key));
+      setProfile(false);
+    } catch (e) {
+      setKeyError(e instanceof Error ? e.message : String(e));
+    }
+  };
+
+  return (
+    <div className="app">
+      <header className="topbar">
+        <span className="brand">
+          cloudstack<b>-dc</b>
+        </span>
+        <span className="tag hide-narrow">{catalog.zone}</span>
+        {catalog.dry_run && (
+          <span className="tag amber" title="No cluster is attached. Terraform and CloudStack are simulated.">
+            dry run
+          </span>
+        )}
+        <nav className="nav">
+          <button aria-current={view.name !== "activity" ? "page" : undefined} onClick={() => setView({ name: "projects" })}>
+            Projects
+          </button>
+          <button aria-current={view.name === "activity" ? "page" : undefined} onClick={() => setView({ name: "activity" })}>
+            {me.role === "instructor" ? "Lab" : "Activity"}
+          </button>
+        </nav>
+        <span className="spacer" />
+        <Meters held={me.usage} quota={me.quota} />
+        <button
+          className="btn"
+          onClick={() => {
+            setKey(me.ssh_public_key);
+            setProfile(true);
+          }}
+        >
+          <span className={`lamp ${me.has_ssh_key ? "ok" : "busy"}`} style={{ marginRight: 7 }} />
+          {me.username}
+        </button>
+        <button className="btn hide-narrow" onClick={signOut}>
+          Sign out
+        </button>
+      </header>
+
+      {view.name === "projects" && (
+        <Projects
+          me={me}
+          catalog={catalog}
+          onOpen={(p) => setView({ name: "detail", projectId: p.id })}
+          onNew={(starter) => setView({ name: "designer", editing: null, starter })}
+        />
+      )}
+      {view.name === "activity" && <Activity me={me} />}
+      {view.name === "designer" && (
+        <Designer
+          catalog={catalog}
+          editing={view.editing}
+          starter={view.starter}
+          onDone={(p) => setView({ name: "detail", projectId: p.id })}
+          onCancel={() => setView(view.editing ? { name: "detail", projectId: view.editing.id } : { name: "projects" })}
+        />
+      )}
+      {view.name === "detail" && (
+        <ProjectDetail
+          key={view.projectId}
+          projectId={view.projectId}
+          me={me}
+          onBack={() => setView({ name: "projects" })}
+          onEdit={(p) => setView({ name: "designer", editing: p, starter: null })}
+        />
+      )}
+
+      {profile && (
+        <Dialog
+          title={`${me.username}, ${me.role}`}
+          lead={
+            me.cloudstack_account
+              ? `Your projects run as the CloudStack account ${me.cloudstack_account}, with its own key and limits.`
+              : "Your own CloudStack account is created the first time you deploy."
+          }
+          onClose={() => setProfile(false)}
+        >
+          {keyError && (
+            <p className="notice" style={{ marginBottom: 12 }}>
+              {keyError}
+            </p>
+          )}
+          <div className="field">
+            <label htmlFor="ssh-key">SSH public key</label>
+            <textarea
+              id="ssh-key"
+              className="input"
+              placeholder="ssh-ed25519 AAAA... you@laptop"
+              value={key}
+              onChange={(e) => setKey(e.target.value)}
+            />
+          </div>
+          <p className="dim" style={{ fontSize: 12.5 }}>
+            Installed on every machine you create from now on. Without one, machines are only reachable through the
+            console.
+          </p>
+          <div className="dialog-foot">
+            <button className="btn" onClick={() => setProfile(false)}>
+              Close
+            </button>
+            <button className="btn primary" onClick={saveKey}>
+              Save key
+            </button>
+          </div>
+        </Dialog>
+      )}
+    </div>
+  );
+}

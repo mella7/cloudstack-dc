@@ -1,0 +1,191 @@
+# cloudstack-dc
+
+[![ci](https://github.com/mella7/cloudstack-dc/actions/workflows/ci.yml/badge.svg)](https://github.com/mella7/cloudstack-dc/actions/workflows/ci.yml)
+
+Self-service infrastructure for an Apache CloudStack lab. You draw networks
+and machines on a canvas, the portal writes the Terraform, shows you the
+plan, and applies it only after you approve it.
+
+![Drawing a topology, hitting a guardrail, reviewing the plan and watching it apply](docs/img/demo.gif)
+
+It exists because the CloudStack console is built for operators. A student
+who needs two machines and an open port should not have to know that a new
+isolated network blocks all outbound traffic, or that a port forward does
+nothing without a matching firewall rule. The canvas makes those things
+visible, and the generator gets them right every time.
+
+## Try it in two minutes
+
+No cluster needed. In dry run, Terraform and the CloudStack API are replaced
+by simulators behind the same interfaces, so every screen behaves normally.
+
+```bash
+make install
+make dev-api        # http://localhost:8000, API docs at /docs
+make dev-web        # http://localhost:5173, sign in as alice / alice
+```
+
+or `docker compose up` for the API, the UI and Prometheus together.
+
+Pick the "Two-tier application" template, press **Plan changes**, read the
+plan, approve it, and watch it apply. Then open port 3389 on a machine and
+see what the policy says about it.
+
+## What is in here
+
+| | |
+|---|---|
+| **Canvas** | React Flow editor. Cables that make no sense cannot be connected. Schema and policy problems appear on the node while you draw. |
+| **Plan, approve, apply** | Nothing is created until a person approves a plan. The apply step runs that exact plan file, checked by SHA-256. |
+| **Guardrails as data** | Quotas, lifetimes, allowed sizes and exposure rules live in [`policies/lab.yaml`](backend/policies/lab.yaml), not in code. |
+| **Per-user cloud identity** | Each portal user gets their own CloudStack account and API key. Deploys run as that user, so CloudStack enforces tenancy too. |
+| **Durable job queue** | Jobs live in the database. A restart loses nothing, and one project can never have two runs at once. |
+| **Live topology** | After apply, the same canvas shows machine state, addresses and how to reach each published port. |
+| **Day two** | Start, stop, reboot, console, edit and re-plan, extend lifetime, destroy. Projects expire and clean themselves up. |
+| **Operations** | Audit trail, Prometheus metrics, resumable log streaming, failure injection for testing the unhappy path. |
+
+![A running project: live machine state on the canvas, the applied plan and connection details](docs/img/running.png)
+
+## The parts worth reading
+
+**The plan you approve is the plan that runs.**
+[`terraform.py`](backend/app/terraform.py) writes the plan to disk and
+records its SHA-256. [`pipeline.py`](backend/app/pipeline.py) refuses to
+apply if the file no longer matches. The job also carries a snapshot of the
+topology, so an edit made while a plan is waiting cannot change what gets
+applied.
+
+**One active run per project is a database constraint, not an `if`.**
+A partial unique index on the jobs table ([`models.py`](backend/app/models.py))
+makes a second concurrent run impossible, even from two browser tabs racing
+each other. State transitions are compare-and-set in SQL
+([`jobs.py`](backend/app/jobs.py)), so two workers cannot claim the same job.
+Jobs orphaned by a crashed worker are found by a stale heartbeat and failed
+with their Terraform state intact.
+
+**The portal does not hold one all-powerful key for everyone.**
+The admin key is used for one thing: creating a CloudStack account the first
+time a user deploys ([`identity.py`](backend/app/identity.py)). From then on
+Terraform runs with that user's own key, and the same quota is set on the
+CloudStack account. If the portal's ownership check ever had a bug, CloudStack
+would still say no.
+
+**Generated HCL is checked against the real provider.**
+CI renders every starter template and runs `terraform validate` against the
+CloudStack provider, then drives the plan path through a real binary. This
+is not decoration: the first version of the generator emitted
+`disk_offering_id` and `zone_id` on `cloudstack_disk`, which the provider
+does not accept, and unit tests that only looked at strings passed anyway.
+
+**User input cannot break out of the generated Terraform.**
+Names are validated, and every string goes through one escaper
+([`generator.py`](backend/app/generator.py)). A test feeds quotes,
+interpolations and newlines through a real HCL parser and checks they come
+back as data.
+
+**Secrets do not reach disk or logs.**
+The provider block is empty and credentials are passed through the process
+environment. Every log line is masked before it is stored, so the stream and
+the database never contain a key even if the provider echoes a request back.
+
+## How it fits together
+
+```mermaid
+flowchart LR
+    subgraph Browser
+      C[Canvas] --> V[Live checks]
+      R[Plan review]
+    end
+    subgraph API[FastAPI]
+      S[Schema + policy]
+      Q[(Jobs, logs, audit)]
+    end
+    subgraph Worker
+      P[Plan stage] --> A[Apply stage] --> X[Reconcile]
+    end
+    C -- topology JSON --> S --> Q
+    Q -- claim --> P
+    P -- plan + hash --> Q
+    R -- approve --> Q
+    Q -- claim --> A
+    P & A --> TF[Terraform, as the user]
+    X --> CS[CloudStack API, as the user]
+    TF --> CL[(CloudStack)]
+    CS --> CL
+    Q -- SSE, resumable --> R
+```
+
+Topology JSON is the source of truth. Terraform is rendered from it on every
+run and never read back. More in [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)
+and the reasoning behind each choice in [docs/DECISIONS.md](docs/DECISIONS.md).
+
+## How it is verified
+
+| What | How | Runs in CI |
+|---|---|---|
+| Topology rules, policy, job queue, API, ownership, failure paths | 127 backend tests | yes |
+| Generated HCL matches the provider schema | `terraform validate` on every template, provider 0.6.0 | yes |
+| Plan, hash and escaping against a real binary | 9 more tests that plan every template offline | yes |
+| Whole flow over real HTTP with two users | [`scripts/e2e.py`](scripts/e2e.py), 30 checks | yes |
+| Canvas logic and components | 26 frontend tests | yes |
+| Frontend and backend agree on which links are legal | a test that reads the Python table from TypeScript | yes |
+| Against a physical cluster | [docs/HARDWARE.md](docs/HARDWARE.md), a 14-step checklist | manual |
+
+Everything above the last row runs without CloudStack, which means it proves
+nothing about CloudStack. The hardware checklist is the part that does, and
+its results table records what has been run on which cluster and when.
+
+## What a real cluster taught this project
+
+These came from running against CloudStack, not from reading about it. Each
+one is now encoded in the generator or the API client, and most are pinned by a
+test.
+
+- A new isolated network denies all egress. Machines boot fine and cannot
+  reach a package mirror, which looks like a broken image.
+- A port forward without a matching ingress firewall rule is accepted and
+  then silently drops traffic.
+- Ingress firewall rules take tcp, udp or icmp. There is no "all".
+- When the public range runs out, asking for a new address can return the
+  network's own source NAT address. Static NAT on that one takes the whole
+  network's outbound path down, so the client checks and backs out.
+- The console endpoint does not accept a signed API request. It needs a
+  login session.
+
+## Layout
+
+```
+backend/app/
+  schema.py       what a topology is, and every graph rule
+  policy.py       what this lab allows, read from policies/lab.yaml
+  generator.py    topology to HCL
+  terraform.py    Terraform interface: real subprocess and simulator
+  cloudstack.py   CloudStack API interface: real client and simulator
+  identity.py     which credentials a job runs with
+  jobs.py         queue and state machine
+  pipeline.py     plan stage, apply stage, reconcile
+  worker.py       job loop and lifetime reaper
+  routes/         HTTP API
+frontend/src/
+  canvas/         React Flow nodes, palette, inspector
+  pages/          designer, project detail, activity
+  lib/            API client, canvas-to-topology conversion
+scripts/e2e.py    end-to-end check over HTTP
+docs/             architecture, decisions, security, testing, hardware
+```
+
+## Limits
+
+- Accounts are local. `current_user` in [`deps.py`](backend/app/deps.py) is
+  the single place to swap in the university's OIDC provider.
+- Terraform state is a file per project on the worker's disk. Running
+  workers on several hosts needs a remote backend.
+- SQLite by default. The SQL is portable and `DATABASE_URL` accepts
+  PostgreSQL, but that path has no CI job yet.
+- No snapshots, no per-project cost view, no shared projects.
+
+Security model and its gaps: [docs/SECURITY.md](docs/SECURITY.md).
+
+## License
+
+MIT, see [LICENSE](LICENSE).

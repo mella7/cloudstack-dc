@@ -1,0 +1,80 @@
+{
+  "id": "static-nat",
+  "title": "Machine with a dedicated address",
+  "description": "One machine mapped one to one onto its own public address, for services that cannot share a forwarded port.",
+  "topology": {
+    "nodes": [
+      {
+        "kind": "internet",
+        "id": "inet",
+        "name": "internet"
+      },
+      {
+        "kind": "network",
+        "id": "dmz",
+        "name": "dmz",
+        "cidr": "10.1.5.0/24"
+      },
+      {
+        "kind": "vm",
+        "id": "gw",
+        "name": "gateway",
+        "init": "docker",
+        "ports": [
+          {
+            "protocol": "tcp",
+            "public_port": 22,
+            "private_port": 22,
+            "cidr": "10.0.0.0/8"
+          },
+          {
+            "protocol": "tcp",
+            "public_port": 443,
+            "private_port": 443,
+            "cidr": "0.0.0.0/0"
+          }
+        ]
+      },
+      {
+        "kind": "publicip",
+        "id": "ip",
+        "name": "gateway-ip"
+      }
+    ],
+    "edges": [
+      {
+        "id": "e1",
+        "source": "dmz",
+        "target": "inet"
+      },
+      {
+        "id": "e2",
+        "source": "gw",
+        "target": "dmz"
+      },
+      {
+        "id": "e3",
+        "source": "gw",
+        "target": "ip"
+      }
+    ]
+  },
+  "layout": {
+    "inet": {
+      "x": 0,
+      "y": 110
+    },
+    "dmz": {
+      "x": 250,
+      "y": 96
+    },
+    "gw": {
+      "x": 540,
+      "y": 50
+    },
+    "ip": {
+      "x": 850,
+      "y": 96
+    }
+  }
+}

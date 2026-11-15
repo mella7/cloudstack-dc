@@ -1,0 +1,110 @@
+{
+  "id": "load-balanced",
+  "title": "Load-balanced web tier",
+  "description": "Two web machines behind a balancer on one public address.",
+  "topology": {
+    "nodes": [
+      {
+        "kind": "internet",
+        "id": "inet",
+        "name": "internet"
+      },
+      {
+        "kind": "network",
+        "id": "front",
+        "name": "frontend",
+        "cidr": "10.1.1.0/24"
+      },
+      {
+        "kind": "loadbalancer",
+        "id": "lb",
+        "name": "lb",
+        "algorithm": "roundrobin",
+        "public_port": 80,
+        "private_port": 80
+      },
+      {
+        "kind": "vm",
+        "id": "web1",
+        "name": "web-1",
+        "init": "nginx",
+        "ports": [
+          {
+            "protocol": "tcp",
+            "public_port": 2201,
+            "private_port": 22,
+            "cidr": "10.0.0.0/8"
+          }
+        ]
+      },
+      {
+        "kind": "vm",
+        "id": "web2",
+        "name": "web-2",
+        "init": "nginx",
+        "ports": [
+          {
+            "protocol": "tcp",
+            "public_port": 2202,
+            "private_port": 22,
+            "cidr": "10.0.0.0/8"
+          }
+        ]
+      }
+    ],
+    "edges": [
+      {
+        "id": "e1",
+        "source": "front",
+        "target": "inet"
+      },
+      {
+        "id": "e2",
+        "source": "lb",
+        "target": "front"
+      },
+      {
+        "id": "e3",
+        "source": "web1",
+        "target": "front"
+      },
+      {
+        "id": "e4",
+        "source": "web2",
+        "target": "front"
+      },
+      {
+        "id": "e5",
+        "source": "web1",
+        "target": "lb"
+      },
+      {
+        "id": "e6",
+        "source": "web2",
+        "target": "lb"
+      }
+    ]
+  },
+  "layout": {
+    "inet": {
+      "x": 0,
+      "y": 150
+    },
+    "front": {
+      "x": 250,
+      "y": 136
+    },
+    "lb": {
+      "x": 510,
+      "y": 330
+    },
+    "web1": {
+      "x": 800,
+      "y": 10
+    },
+    "web2": {
+      "x": 800,
+      "y": 210
+    }
+  }
+}

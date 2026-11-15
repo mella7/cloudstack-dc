@@ -1,0 +1,66 @@
+{
+  "id": "single-web",
+  "title": "Single web server",
+  "description": "One machine running nginx on a network that reaches the internet. HTTP is published to everyone, SSH to private ranges only.",
+  "topology": {
+    "nodes": [
+      {
+        "kind": "internet",
+        "id": "inet",
+        "name": "internet"
+      },
+      {
+        "kind": "network",
+        "id": "net",
+        "name": "frontend",
+        "cidr": "10.1.1.0/24"
+      },
+      {
+        "kind": "vm",
+        "id": "web",
+        "name": "web",
+        "init": "nginx",
+        "ports": [
+          {
+            "protocol": "tcp",
+            "public_port": 8080,
+            "private_port": 80,
+            "cidr": "0.0.0.0/0"
+          },
+          {
+            "protocol": "tcp",
+            "public_port": 2222,
+            "private_port": 22,
+            "cidr": "10.0.0.0/8"
+          }
+        ]
+      }
+    ],
+    "edges": [
+      {
+        "id": "e1",
+        "source": "net",
+        "target": "inet"
+      },
+      {
+        "id": "e2",
+        "source": "web",
+        "target": "net"
+      }
+    ]
+  },
+  "layout": {
+    "inet": {
+      "x": 0,
+      "y": 110
+    },
+    "net": {
+      "x": 250,
+      "y": 96
+    },
+    "web": {
+      "x": 540,
+      "y": 60
+    }
+  }
+}
