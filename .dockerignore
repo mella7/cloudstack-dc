@@ -1,0 +1,9 @@
+# Context for deploy/web.Dockerfile, which builds from the repo root.
+**/node_modules
+**/dist
+.git
+.github
+backend
+docs
+scripts
+ops

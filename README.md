@@ -30,7 +30,9 @@ make dev-api        # http://localhost:8000, API docs at /docs
 make dev-web        # http://localhost:5173, sign in as alice / alice (carol / carol is an admin)
 ```
 
-or `docker compose up` for the API, the UI and Prometheus together.
+or `docker compose up` for the API, the UI and Prometheus together. To host
+a public demo on a small VM, with deploys from CI and a nightly reset, see
+[docs/DEPLOY.md](docs/DEPLOY.md).
 
 Pick the "Two-tier application" template, press **Plan changes**, read the
 plan, approve it, and watch it apply. Then open port 3389 on a machine and
@@ -212,7 +214,8 @@ frontend/src/
                   readable audit events, icons, theme
   styles.css      both themes, from one set of colour roles
 scripts/e2e.py    end-to-end check over HTTP
-docs/             architecture, decisions, security, testing, hardware
+deploy/           public demo: compose file, Caddy, VM setup, deploy and reset
+docs/             architecture, decisions, security, testing, hardware, deploy
 ```
 
 ## Limits
