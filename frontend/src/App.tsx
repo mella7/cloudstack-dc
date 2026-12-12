@@ -1,6 +1,8 @@
+import { KeyRound } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
 import { Dialog, Meters } from "./components/Bits";
 import { api, hasToken, setToken, whenSignedOut } from "./lib/api";
+import { ICON } from "./lib/icons";
 import Activity from "./pages/Activity";
 import Designer from "./pages/Designer";
 import Login from "./pages/Login";
@@ -46,7 +48,7 @@ export default function App() {
   }, [view, signedIn, loadMe]);
 
   if (!signedIn) return <Login onSignedIn={() => setSignedIn(true)} />;
-  if (!me || !catalog) return <div className="signin dim">Loading.</div>;
+  if (!me || !catalog) return <div className="loading">Loading</div>;
 
   const saveKey = async () => {
     setKeyError(null);
@@ -61,16 +63,16 @@ export default function App() {
   return (
     <div className="app">
       <header className="topbar">
-        <span className="brand">
-          cloudstack<b>-dc</b>
+        <span className="brand">cloudstack-dc</span>
+        <span className="zone hide-narrow" title="CloudStack zone">
+          {catalog.zone}
+          {catalog.dry_run && (
+            <span className="dry" title="No cluster is attached. Terraform and CloudStack are simulated.">
+              Dry run
+            </span>
+          )}
         </span>
-        <span className="tag hide-narrow">{catalog.zone}</span>
-        {catalog.dry_run && (
-          <span className="tag amber" title="No cluster is attached. Terraform and CloudStack are simulated.">
-            dry run
-          </span>
-        )}
-        <nav className="nav">
+        <nav className="nav" aria-label="Sections">
           <button aria-current={view.name !== "activity" ? "page" : undefined} onClick={() => setView({ name: "projects" })}>
             Projects
           </button>
@@ -79,18 +81,21 @@ export default function App() {
           </button>
         </nav>
         <span className="spacer" />
-        <Meters held={me.usage} quota={me.quota} />
+        {/* The designer shows its own meters, with the change counted in. */}
+        {view.name !== "designer" && <Meters held={me.usage} quota={me.quota} />}
         <button
-          className="btn"
+          className="btn ghost user"
+          title={me.has_ssh_key ? "Profile and SSH key" : "No SSH key yet: machines are only reachable through the console"}
           onClick={() => {
             setKey(me.ssh_public_key);
             setProfile(true);
           }}
         >
-          <span className={`lamp ${me.has_ssh_key ? "ok" : "busy"}`} style={{ marginRight: 7 }} />
+          <KeyRound {...ICON} />
           {me.username}
+          {!me.has_ssh_key && <span className="user-note">No key</span>}
         </button>
-        <button className="btn hide-narrow" onClick={signOut}>
+        <button className="btn ghost hide-narrow" onClick={signOut}>
           Sign out
         </button>
       </header>
@@ -107,6 +112,7 @@ export default function App() {
       {view.name === "designer" && (
         <Designer
           catalog={catalog}
+          owner={me.username}
           editing={view.editing}
           starter={view.starter}
           onDone={(p) => setView({ name: "detail", projectId: p.id })}
@@ -118,6 +124,7 @@ export default function App() {
           key={view.projectId}
           projectId={view.projectId}
           me={me}
+          zone={catalog.zone}
           onBack={() => setView({ name: "projects" })}
           onEdit={(p) => setView({ name: "designer", editing: p, starter: null })}
         />
@@ -134,9 +141,7 @@ export default function App() {
           onClose={() => setProfile(false)}
         >
           {keyError && (
-            <p className="notice" style={{ marginBottom: 12 }}>
-              {keyError}
-            </p>
+            <p className="notice">{keyError}</p>
           )}
           <div className="field">
             <label htmlFor="ssh-key">SSH public key</label>
@@ -148,7 +153,7 @@ export default function App() {
               onChange={(e) => setKey(e.target.value)}
             />
           </div>
-          <p className="dim" style={{ fontSize: 12.5 }}>
+          <p className="hint">
             Installed on every machine you create from now on. Without one, machines are only reachable through the
             console.
           </p>

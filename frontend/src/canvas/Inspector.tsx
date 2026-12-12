@@ -1,4 +1,6 @@
+import { Trash2, X } from "lucide-react";
 import { useState } from "react";
+import { ICON, KindIcon, KIND_NAME } from "../lib/icons";
 import { formatPort } from "../lib/topology";
 import type { Catalog, Finding, PortRule, TopologyNode } from "../types/topology";
 
@@ -20,7 +22,7 @@ export default function Inspector({ node, findings, catalog, onChange, onRemove 
   if (!node) {
     return (
       <aside className="inspector">
-        <h2>Inspector</h2>
+        <h2>Nothing selected</h2>
         <p className="dim">Select a part to edit it. Drag from one socket to another to run a cable.</p>
       </aside>
     );
@@ -32,10 +34,13 @@ export default function Inspector({ node, findings, catalog, onChange, onRemove 
 
   return (
     <aside className="inspector">
-      <h2>{node.kind === "vm" ? "Machine" : node.kind === "publicip" ? "Public address" : node.kind}</h2>
+      <h2 className="with-icon">
+        <KindIcon kind={node.kind} />
+        {KIND_NAME[node.kind]}
+      </h2>
 
       {findings.map((f) => (
-        <p key={f.rule + f.message} className={`notice ${f.severity === "warn" ? "warn" : ""}`} style={{ marginBottom: 10 }}>
+        <p key={f.rule + f.message} className={`notice ${f.severity === "warn" ? "warn" : ""}`}>
           {f.message}
         </p>
       ))}
@@ -114,9 +119,9 @@ export default function Inspector({ node, findings, catalog, onChange, onRemove 
             />
           </div>
 
-          <h2>Open ports</h2>
-          <div className="row wrap" style={{ marginBottom: 10 }}>
-            {ports.length === 0 && <span className="chip none">none</span>}
+          <h3>Open ports</h3>
+          <div className="row wrap chips">
+            {ports.length === 0 && <span className="chip none">None yet</span>}
             {ports.map((p) => (
               <span className="chip" key={`${p.protocol}-${p.public_port}`} title={`from ${p.cidr}`}>
                 {formatPort(p)}
@@ -124,13 +129,13 @@ export default function Inspector({ node, findings, catalog, onChange, onRemove 
                   aria-label={`Close port ${p.public_port}`}
                   onClick={() => onChange({ ports: ports.filter((x) => x !== p) })}
                 >
-                  &times;
+                  <X size={12} strokeWidth={1.5} aria-hidden="true" />
                 </button>
               </span>
             ))}
           </div>
-          <div className="row" style={{ alignItems: "flex-end" }}>
-            <div className="field" style={{ marginBottom: 0, flex: 1 }}>
+          <div className="port-editor">
+            <div className="field">
               <label htmlFor="p-public">Outside</label>
               <input
                 id="p-public"
@@ -140,7 +145,7 @@ export default function Inspector({ node, findings, catalog, onChange, onRemove 
                 onChange={(e) => setDraft({ ...draft, public_port: Number(e.target.value) })}
               />
             </div>
-            <div className="field" style={{ marginBottom: 0, flex: 1 }}>
+            <div className="field">
               <label htmlFor="p-private">Machine</label>
               <input
                 id="p-private"
@@ -153,7 +158,6 @@ export default function Inspector({ node, findings, catalog, onChange, onRemove 
             <select
               aria-label="Protocol"
               className="input"
-              style={{ width: 70 }}
               value={draft.protocol}
               onChange={(e) => setDraft({ ...draft, protocol: e.target.value as PortRule["protocol"] })}
             >
@@ -161,7 +165,7 @@ export default function Inspector({ node, findings, catalog, onChange, onRemove 
               <option>udp</option>
             </select>
           </div>
-          <div className="field" style={{ marginTop: 8 }}>
+          <div className="field">
             <label htmlFor="p-cidr">Allowed from</label>
             <input id="p-cidr" className="input" value={draft.cidr} onChange={(e) => setDraft({ ...draft, cidr: e.target.value })} />
           </div>
@@ -186,8 +190,8 @@ export default function Inspector({ node, findings, catalog, onChange, onRemove 
               <option value="source">source</option>
             </select>
           </div>
-          <div className="row">
-            <div className="field" style={{ flex: 1 }}>
+          <div className="pair">
+            <div className="field">
               <label htmlFor="f-lbpub">Outside port</label>
               <input
                 id="f-lbpub"
@@ -197,7 +201,7 @@ export default function Inspector({ node, findings, catalog, onChange, onRemove 
                 onChange={(e) => onChange({ public_port: Number(e.target.value) })}
               />
             </div>
-            <div className="field" style={{ flex: 1 }}>
+            <div className="field">
               <label htmlFor="f-lbpriv">Machine port</label>
               <input
                 id="f-lbpriv"
@@ -218,8 +222,9 @@ export default function Inspector({ node, findings, catalog, onChange, onRemove 
         </p>
       )}
 
-      <div style={{ marginTop: 22, paddingTop: 14, borderTop: "1px dashed var(--line)" }}>
-        <button className="btn danger" onClick={onRemove}>
+      <div className="inspector-foot">
+        <button className="btn ghost danger" onClick={onRemove}>
+          <Trash2 {...ICON} />
           Remove from canvas
         </button>
       </div>

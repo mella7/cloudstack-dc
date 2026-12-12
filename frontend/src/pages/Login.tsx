@@ -1,5 +1,32 @@
 import { useEffect, useState, type FormEvent } from "react";
+import Thumb from "../components/Thumb";
+import TitleBlock from "../components/TitleBlock";
 import { api, setToken } from "../lib/api";
+import type { Layout, Topology } from "../types/topology";
+
+/** The two-tier starter, drawn on the sign-in page as what the portal is for. */
+const SAMPLE: Topology = {
+  nodes: [
+    { id: "inet", kind: "internet", name: "internet" },
+    { id: "front", kind: "network", name: "frontend", cidr: "10.1.1.0/24" },
+    { id: "back", kind: "network", name: "backend", cidr: "10.1.2.0/24" },
+    { id: "web", kind: "vm", name: "web", init: "nginx" },
+    { id: "db", kind: "vm", name: "db", init: "postgres" },
+  ],
+  edges: [
+    { id: "e1", source: "front", target: "inet" },
+    { id: "e2", source: "web", target: "front" },
+    { id: "e3", source: "web", target: "back" },
+    { id: "e4", source: "db", target: "back" },
+  ],
+};
+const SAMPLE_LAYOUT: Layout = {
+  inet: { x: 0, y: 70 },
+  front: { x: 250, y: 56 },
+  back: { x: 250, y: 300 },
+  web: { x: 540, y: 20 },
+  db: { x: 540, y: 300 },
+};
 
 export default function Login({ onSignedIn }: { onSignedIn: () => void }) {
   const [username, setUsername] = useState("");
@@ -36,16 +63,36 @@ export default function Login({ onSignedIn }: { onSignedIn: () => void }) {
 
   return (
     <main className="signin">
+      <section className="signin-story" aria-hidden="true">
+        <div className="sheet">
+          <Thumb topology={SAMPLE} layout={SAMPLE_LAYOUT} labels className="signin-drawing" />
+          <TitleBlock
+            title="Two-tier starter"
+            fields={[
+              { label: "Networks", value: "2" },
+              { label: "Machines", value: "2" },
+              { label: "Zone", value: "Lab cluster" },
+              { label: "Lifetime", value: "3 days" },
+            ]}
+          />
+        </div>
+        <ol className="steps">
+          <li>
+            <span className="step-n">1</span>Draw the networks and machines you need
+          </li>
+          <li>
+            <span className="step-n">2</span>Read the Terraform plan it turns into
+          </li>
+          <li>
+            <span className="step-n">3</span>Approve it, and it lands on the lab cluster
+          </li>
+        </ol>
+      </section>
+
       <form onSubmit={submit}>
-        <h1>
-          cloudstack<span style={{ color: "var(--c-net)" }}>-dc</span>
-        </h1>
-        <p className="lead">Draw the infrastructure you need. Review the plan. Get it on the lab cluster.</p>
-        {error && (
-          <p className="notice" style={{ marginBottom: 14 }}>
-            {error}
-          </p>
-        )}
+        <h1 className="brand">cloudstack-dc</h1>
+        <p className="lead">Self-service machines and networks on the lab's CloudStack cluster.</p>
+        {error && <p className="notice">{error}</p>}
         <div className="field">
           <label htmlFor="username">Username</label>
           <input id="username" className="input" autoComplete="username" value={username} onChange={(e) => setUsername(e.target.value)} />
@@ -61,15 +108,13 @@ export default function Login({ onSignedIn }: { onSignedIn: () => void }) {
             onChange={(e) => setPassword(e.target.value)}
           />
         </div>
-        <button className="btn primary" disabled={busy || !username || !password} style={{ width: "100%" }}>
+        <button className="btn primary block" disabled={busy || !username || !password}>
           {busy ? "Signing in" : "Sign in"}
         </button>
 
         {dryRun && (
           <div className="demo-users">
-            <p className="silk" style={{ marginBottom: 8 }}>
-              Dry run: no cluster attached. Try a demo account
-            </p>
+            <p className="hint">Dry run with no cluster attached. Sign in as a demo user</p>
             <div className="row wrap">
               {[
                 ["alice", "student"],
@@ -77,7 +122,7 @@ export default function Login({ onSignedIn }: { onSignedIn: () => void }) {
                 ["prof", "instructor"],
               ].map(([user, role]) => (
                 <button key={user} type="button" className="btn small" disabled={busy} onClick={() => signIn(user, user)}>
-                  {user} <span className="dim">({role})</span>
+                  {user} <span className="dim">{role}</span>
                 </button>
               ))}
             </div>

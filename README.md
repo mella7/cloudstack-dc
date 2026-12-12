@@ -36,7 +36,7 @@ see what the policy says about it.
 | | |
 |---|---|
 | **Canvas** | React Flow editor. Cables that make no sense cannot be connected. Schema and policy problems appear on the node while you draw. |
-| **Plan, approve, apply** | Nothing is created until a person approves a plan. The apply step runs that exact plan file, checked by SHA-256. |
+| **Plan, approve, apply** | Nothing is created until a person approves a plan, and the plan is drawn onto the canvas while it waits, so each part says whether it will be created, changed or destroyed. The apply step runs that exact plan file, checked by SHA-256. |
 | **Guardrails as data** | Quotas, lifetimes, allowed sizes and exposure rules live in [`policies/lab.yaml`](backend/policies/lab.yaml), not in code. |
 | **Per-user cloud identity** | Each portal user gets their own CloudStack account and API key. Deploys run as that user, so CloudStack enforces tenancy too. |
 | **Durable job queue** | Jobs live in the database. A restart loses nothing, and one project can never have two runs at once. |

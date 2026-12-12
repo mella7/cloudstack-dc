@@ -1,3 +1,4 @@
+import { ArrowLeft, Check, Copy, Pencil, RotateCcw, Trash2 } from "lucide-react";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { ReactFlowProvider } from "reactflow";
 
@@ -5,13 +6,18 @@ import Canvas from "../canvas/Canvas";
 import { Dialog, Lamp, statusWords } from "../components/Bits";
 import LogTape from "../components/LogTape";
 import PlanView from "../components/PlanView";
+import TitleBlock from "../components/TitleBlock";
 import { api, followJob } from "../lib/api";
+import { ICON } from "../lib/icons";
+import { ownerOf, planByPart } from "../lib/plan";
 import { fromTopology, timeLeft, type CanvasNode } from "../lib/topology";
+import { clock, describe } from "../lib/words";
 import type { AuditEvent, Job, Machine, Me, Project } from "../types/topology";
 
 interface Props {
   projectId: string;
   me: Me;
+  zone: string;
   onBack: () => void;
   onEdit: (project: Project) => void;
 }
@@ -21,31 +27,7 @@ type Tab = "overview" | "machines" | "terraform" | "activity";
 const BUSY = new Set(["planning", "applying", "destroying"]);
 const PARKED = new Set(["awaiting_approval", "succeeded", "failed", "cancelled"]);
 
-function clock(iso: string): string {
-  return new Date(iso).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
-}
-
-const ACTION_WORDS: Record<string, string> = {
-  "project.created": "created the project",
-  "project.edited": "changed the topology",
-  "project.retried": "retried the run",
-  "project.destroy_requested": "asked to destroy it",
-  "project.extended": "extended its lifetime",
-  "project.expired": "lifetime ran out",
-  "plan.approved": "approved the plan",
-  "plan.cancelled": "discarded the plan",
-  "deploy.succeeded": "apply finished",
-  "deploy.failed": "run failed",
-  "destroy.succeeded": "destroy finished",
-  "destroy.failed": "destroy failed",
-  "machine.start": "started a machine",
-  "machine.stop": "stopped a machine",
-  "machine.reboot": "rebooted a machine",
-  "machine.console": "opened a console",
-  "policy.denied": "was blocked by policy",
-};
-
-export default function ProjectDetail({ projectId, me, onBack, onEdit }: Props) {
+export default function ProjectDetail({ projectId, me, zone, onBack, onEdit }: Props) {
   const [project, setProject] = useState<Project | null>(null);
   const [machines, setMachines] = useState<Machine[]>([]);
   const [lines, setLines] = useState<string[]>([]);
@@ -57,6 +39,7 @@ export default function ProjectDetail({ projectId, me, onBack, onEdit }: Props) 
   const [destroying, setDestroying] = useState(false);
   const [typed, setTyped] = useState("");
   const [copied, setCopied] = useState<string | null>(null);
+  const [hovered, setHovered] = useState<string | null>(null);
 
   const refresh = useCallback(async () => {
     try {
@@ -135,39 +118,53 @@ export default function ProjectDetail({ projectId, me, onBack, onEdit }: Props) 
       if (d.kind === "loadbalancer") d.live = { address: lbAddress(d.name) };
       if (d.kind === "publicip") d.live = { address: out.static_nats?.[d.name]?.address };
     }
+    // While a plan waits for approval, draw it onto the plates, so the review
+    // happens on the drawing and not only in a list of resource addresses.
+    if (job?.status === "awaiting_approval" && job.plan) {
+      const parts = planByPart(job.plan, topology.nodes);
+      const focus = hovered ? ownerOf(hovered, topology.nodes) : null;
+      for (const n of nodes) {
+        n.data.plan = parts.get(n.id)?.action;
+        n.data.planFocus = n.id === focus;
+      }
+    }
     const moving = project.status === "applying" || project.status === "destroying";
     return { nodes, edges: edges.map((e) => ({ ...e, className: `${e.className}${moving ? " live" : ""}` })) };
-  }, [project, machines, job]);
+  }, [project, machines, job, hovered]);
 
   if (!project) {
-    return <main className="page">{error ? <p className="notice">{error}</p> : <p className="dim">Loading.</p>}</main>;
+    return <main className="page">{error ? <p className="notice">{error}</p> : <p className="dim">Loading</p>}</main>;
   }
 
   const gone = project.status === "destroyed";
   const endpoints = project.outputs.endpoints ?? [];
 
   return (
-    <div style={{ display: "grid", gridTemplateRows: "auto minmax(0, 1fr)", minHeight: 0 }}>
-      <div className="topbar" style={{ height: 54 }}>
-        <button className="btn" onClick={onBack}>
+    <div className="screen">
+      <div className="subbar">
+        <button className="btn ghost" onClick={onBack}>
+          <ArrowLeft {...ICON} />
           Back
         </button>
         <div className="statusline">
           <Lamp status={project.status} />
           <span className="name">{project.name}</span>
           <span className="dim">{statusWords(project.status)}</span>
-          {project.owner !== me.username && <span className="tag">owner {project.owner}</span>}
+          {project.owner !== me.username && <span className="dim">owned by {project.owner}</span>}
         </div>
         <span className="spacer" />
         {project.status === "failed" && (
           <button className="btn" disabled={busy} onClick={() => act(() => api.retryProject(project.id))}>
+            <RotateCcw {...ICON} />
             Retry
           </button>
         )}
         <button className="btn" disabled={working || gone || job?.status === "awaiting_approval"} onClick={() => onEdit(project)}>
+          <Pencil {...ICON} />
           Edit topology
         </button>
         <button className="btn danger" disabled={working || gone || job?.status === "awaiting_approval"} onClick={() => setDestroying(true)}>
+          <Trash2 {...ICON} />
           Destroy
         </button>
       </div>
@@ -177,20 +174,36 @@ export default function ProjectDetail({ projectId, me, onBack, onEdit }: Props) 
           <ReactFlowProvider>
             <Canvas key={`${project.id}:${view.nodes.length}`} nodes={view.nodes} edges={view.edges} />
           </ReactFlowProvider>
+          <div className="sheet-foot">
+            <TitleBlock
+              title={project.name}
+              fields={[
+                { label: "Owner", value: project.owner },
+                { label: "Zone", value: zone },
+                {
+                  label: "Expires",
+                  value: project.expires_at ? timeLeft(project.expires_at) : gone ? "Destroyed" : `${project.ttl_hours} h after deploy`,
+                },
+                ...(job?.plan_sha256
+                  ? [{ label: job.status === "awaiting_approval" ? "Plan to approve" : "Last plan", value: job.plan_sha256.slice(0, 10), code: true }]
+                  : []),
+              ]}
+            />
+          </div>
         </div>
 
         <aside className="side">
           <div className="tabs" role="tablist">
             {(["overview", "machines", "terraform", "activity"] as Tab[]).map((t) => (
               <button key={t} role="tab" aria-selected={tab === t} onClick={() => setTab(t)}>
-                {t}
+                {t[0].toUpperCase() + t.slice(1)}
               </button>
             ))}
           </div>
 
           <div className="tab-body">
             {error && (
-              <p className="notice" style={{ marginBottom: 14 }}>
+              <p className="notice">
                 {error}
               </p>
             )}
@@ -198,7 +211,7 @@ export default function ProjectDetail({ projectId, me, onBack, onEdit }: Props) 
             {tab === "overview" && (
               <>
                 {job?.status === "failed" && (
-                  <p className="notice" style={{ marginBottom: 14 }}>
+                  <p className="notice">
                     {job.error}
                     {project.applied_topology || project.status === "failed"
                       ? " What was already created is kept, so a retry only does what is left."
@@ -214,6 +227,7 @@ export default function ProjectDetail({ projectId, me, onBack, onEdit }: Props) 
                       busy={busy}
                       onApprove={() => act(() => api.approve(job.id))}
                       onDiscard={() => act(() => api.cancel(job.id))}
+                      onHover={setHovered}
                     />
                   </>
                 )}
@@ -225,6 +239,7 @@ export default function ProjectDetail({ projectId, me, onBack, onEdit }: Props) 
                       <div className="endpoint" key={`${e.target}-${e.port}`}>
                         <code>{e.hint}</code>
                         <button className="btn small" onClick={() => copy(e.hint)}>
+                          {copied === e.hint ? <Check {...ICON} /> : <Copy {...ICON} />}
                           {copied === e.hint ? "Copied" : "Copy"}
                         </button>
                         <small>
@@ -233,7 +248,7 @@ export default function ProjectDetail({ projectId, me, onBack, onEdit }: Props) 
                       </div>
                     ))}
                     {!me.has_ssh_key && project.owner === me.username && (
-                      <p className="notice warn" style={{ marginTop: 12 }}>
+                      <p className="notice warn">
                         These machines were built without an SSH key. Add one to your profile and apply again to log in.
                       </p>
                     )}
@@ -300,22 +315,21 @@ export default function ProjectDetail({ projectId, me, onBack, onEdit }: Props) 
 
             {tab === "terraform" && (
               <>
-                <p className="dim" style={{ marginBottom: 12 }}>
+                <p className="hint">
                   What your drawing turns into. Generated on every run, never edited by hand, and it holds no credentials.
                 </p>
-                <pre className="code">{hcl ?? "Loading."}</pre>
+                <pre className="code">{hcl ?? "Loading"}</pre>
               </>
             )}
 
             {tab === "activity" && (
               <ul className="events">
-                {events.length === 0 && <li className="dim">Nothing recorded yet.</li>}
+                {events.length === 0 && <li className="dim">Nothing recorded yet</li>}
                 {events.map((e) => (
                   <li key={e.id}>
                     <time dateTime={e.at}>{clock(e.at)}</time>
                     <span>
-                      <span className="who">{e.actor}</span> {ACTION_WORDS[e.action] ?? e.action}
-                      {typeof e.detail.machine === "string" ? `: ${e.detail.machine}` : ""}
+                      <span className="who">{e.actor}</span> {describe(e)}
                     </span>
                   </li>
                 ))}

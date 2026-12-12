@@ -1,6 +1,9 @@
+import { Plus } from "lucide-react";
 import { useEffect, useState } from "react";
 import { Dialog, Lamp, statusWords } from "../components/Bits";
+import Thumb from "../components/Thumb";
 import { api } from "../lib/api";
+import { ICON } from "../lib/icons";
 import { timeLeft } from "../lib/topology";
 import type { Catalog, Me, Project, StarterTemplate } from "../types/topology";
 
@@ -43,75 +46,118 @@ export default function Projects({ me, catalog, onOpen, onNew }: Props) {
   const gone = projects?.filter((p) => p.status === "destroyed") ?? [];
   const shown = projects?.filter((p) => showGone || p.status !== "destroyed") ?? [];
 
+  const soon = (p: Project) =>
+    p.status === "running" && p.expires_at !== null && new Date(p.expires_at).getTime() - Date.now() < 24 * 3_600_000;
+
+  const starters = (
+    <ul className="starters">
+      {catalog.templates.map((t) => (
+        <li key={t.id}>
+          <button className="starter" onClick={() => onNew(t)}>
+            <Thumb topology={t.topology} layout={t.layout} labels title={t.title} />
+            <span className="starter-text">
+              <span className="starter-title">{t.title}</span>
+              <span className="starter-desc">{t.description}</span>
+            </span>
+          </button>
+        </li>
+      ))}
+      <li>
+        <button className="starter blank" onClick={() => onNew(null)}>
+          <Thumb topology={{ nodes: [], edges: [] }} />
+          <span className="starter-text">
+            <span className="starter-title">Blank sheet</span>
+            <span className="starter-desc">Start with nothing and drag parts in.</span>
+          </span>
+        </button>
+      </li>
+    </ul>
+  );
+
   return (
     <main className="page">
       <div className="page-head">
-        <h1>{scope === "all" ? "Everyone's projects" : "Your projects"}</h1>
+        <h1>{scope === "all" ? "Everyone's projects" : "Projects"}</h1>
         {me.role === "instructor" && (
-          <div className="nav">
-            <button aria-current={scope === "mine" ? "page" : undefined} onClick={() => setScope("mine")}>
+          <div className="segmented" role="group" aria-label="Whose projects">
+            <button aria-pressed={scope === "mine"} onClick={() => setScope("mine")}>
               Mine
             </button>
-            <button aria-current={scope === "all" ? "page" : undefined} onClick={() => setScope("all")}>
+            <button aria-pressed={scope === "all"} onClick={() => setScope("all")}>
               Everyone
             </button>
           </div>
         )}
         <span className="spacer" />
-        <button className="btn primary" onClick={() => setPicking(true)}>
-          New project
-        </button>
+        {shown.length > 0 && (
+          <button className="btn primary" onClick={() => setPicking(true)}>
+            <Plus {...ICON} />
+            New project
+          </button>
+        )}
       </div>
 
       {error && <p className="notice">{error}</p>}
 
+      {projects === null && !error && <p className="dim">Loading</p>}
+
       {projects && shown.length === 0 && (
-        <div className="empty">
-          <h2>Nothing on the cluster yet</h2>
-          <p>
-            Start from a template or a blank canvas. You draw the networks and machines, the portal writes the Terraform,
-            and nothing is created until you have read the plan and approved it.
-          </p>
-          <button className="btn primary" style={{ marginTop: 18 }} onClick={() => setPicking(true)}>
-            New project
-          </button>
-        </div>
+        <section className="empty">
+          <div className="empty-text">
+            <h2>Nothing on the cluster yet</h2>
+            <p>
+              Start from a template or a blank sheet. You draw the networks and machines, the portal writes the
+              Terraform, and nothing is created until you have read the plan and approved it.
+            </p>
+          </div>
+          {starters}
+        </section>
       )}
 
       {shown.length > 0 && (
-        <div className="project-list">
+        <ul className="register" aria-label="Projects">
+          <li className="register-row head" aria-hidden="true">
+            <span />
+            <span>Name</span>
+            <span className="wide">Reach it</span>
+            <span>Status</span>
+            <span className="num">Expires</span>
+          </li>
           {shown.map((p) => (
-            <button key={p.id} className="project-row" onClick={() => onOpen(p)}>
-              <Lamp status={p.status} />
-              <span className="name">{p.name}</span>
-              <span className="meta wide">{scope === "all" ? `${p.owner} · ${summary(p)}` : summary(p)}</span>
-              <span className="meta wide">{p.outputs.endpoints?.[0]?.hint ?? ""}</span>
-              <span className="meta">{p.status === "running" ? timeLeft(p.expires_at) : statusWords(p.status)}</span>
-            </button>
+            <li key={p.id}>
+              <button className={`register-row${p.status === "destroyed" ? " gone" : ""}`} onClick={() => onOpen(p)}>
+                <Thumb topology={p.topology} layout={p.layout} />
+                <span className="who">
+                  <span className="name">{p.name}</span>
+                  <span className="meta">{scope === "all" ? `${p.owner}, ${summary(p)}` : summary(p)}</span>
+                </span>
+                <span className="wide">
+                  {p.outputs.endpoints?.[0]?.hint ? (
+                    <code>{p.outputs.endpoints[0].hint}</code>
+                  ) : (
+                    <span className="meta">Not reachable yet</span>
+                  )}
+                </span>
+                <span className="state">
+                  <Lamp status={p.status} />
+                  {statusWords(p.status)}
+                </span>
+                <span className={`num meta${soon(p) ? " soon" : ""}`}>{p.status === "running" ? timeLeft(p.expires_at) : ""}</span>
+              </button>
+            </li>
           ))}
-        </div>
+        </ul>
       )}
 
       {gone.length > 0 && (
-        <button className="btn small" style={{ marginTop: 16 }} onClick={() => setShowGone(!showGone)}>
+        <button className="btn ghost small toggle-gone" onClick={() => setShowGone(!showGone)}>
           {showGone ? "Hide destroyed projects" : `Show ${gone.length} destroyed`}
         </button>
       )}
 
       {picking && (
-        <Dialog title="New project" lead="Pick a starting point. Everything can be changed on the canvas." wide onClose={() => setPicking(false)}>
-          <div className="cards">
-            <button className="card" onClick={() => onNew(null)}>
-              <h3>Blank canvas</h3>
-              <p>Start with nothing and drag parts in.</p>
-            </button>
-            {catalog.templates.map((t) => (
-              <button key={t.id} className="card" onClick={() => onNew(t)}>
-                <h3>{t.title}</h3>
-                <p>{t.description}</p>
-              </button>
-            ))}
-          </div>
+        <Dialog title="New project" lead="Pick a starting point. Everything can be changed on the sheet." wide onClose={() => setPicking(false)}>
+          {starters}
         </Dialog>
       )}
     </main>

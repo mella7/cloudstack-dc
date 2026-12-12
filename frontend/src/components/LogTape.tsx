@@ -23,7 +23,7 @@ export default function LogTape({ lines, live, label }: { lines: string[]; live:
     <section className="tape" aria-label="Run log">
       <div className="tape-head">
         <span className={`lamp ${live ? "busy" : ""}`} />
-        <span className="silk">{label}</span>
+        <span className="tape-label">{label}</span>
         <span className="tape-now">{open ? "" : last}</span>
         <button className="btn small" onClick={() => setOpen(!open)} aria-expanded={open}>
           {open ? "Hide log" : "Show log"}

@@ -97,7 +97,7 @@ export default function Canvas({ nodes, edges, onNodesChange, onEdgesChange, onL
       minZoom={0.3}
       proOptions={{ hideAttribution: true }}
     >
-      <Background variant={BackgroundVariant.Dots} gap={22} size={1.2} color="#2a2f35" />
+      <Background variant={BackgroundVariant.Dots} gap={24} size={1} color="#c9cdd3" />
       <Controls showInteractive={false} />
       {!editable && <RefitOnResize />}
     </ReactFlow>

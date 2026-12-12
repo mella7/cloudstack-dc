@@ -11,7 +11,9 @@ const LAMP: Record<string, string> = {
   queued: "busy",
   approved: "busy",
   reconciling: "busy",
-  awaiting_approval: "busy",
+  // Waiting on a person, not on the cluster: steady, not blinking.
+  awaiting_approval: "wait",
+  cancelled: "",
 };
 
 const WORDS: Record<string, string> = {
@@ -38,7 +40,8 @@ const LABELS: Array<[keyof Counts, string]> = [
 ];
 
 /** Quota as a row of segments, like the LED bar on a switch. `held` is what
- * the user has now, `total` is what they would have after this change. */
+ * the user has now, `total` is what they would have after this change, and
+ * the difference is drawn brighter so the cost of the change is visible. */
 export function Meters({
   held,
   total,
@@ -58,13 +61,13 @@ export function Meters({
         const scale = cap / segments;
         return (
           <div key={key} className={`meter${after > cap ? " over" : ""}`} title={`${label}: ${after} of ${cap}`}>
-            <span className="silk">{label}</span>
+            <span className="meter-label">{label}</span>
             <span className="bar">
               {Array.from({ length: segments }, (_, i) => {
                 const level = (i + 1) * scale;
                 return <i key={i} className={`seg${level <= now ? " on" : level <= after ? " add" : ""}`} />;
               })}
-              <span className="count" style={{ marginLeft: 6 }}>
+              <span className="count">
                 {after}/{cap}
               </span>
             </span>
