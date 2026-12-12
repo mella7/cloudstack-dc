@@ -22,7 +22,23 @@ export const ACTION_WORDS: Record<string, string> = {
   "machine.console": "opened a console",
   "policy.denied": "was blocked by policy",
   "profile.ssh_key": "updated their SSH key",
-  "identity.provisioned": "created a CloudStack account",
+  "identity.provisioned": "created a cloud account",
+  "cloud.connected": "connected a cloud",
+  "cloud.checked": "checked a cloud connection",
+  "cloud.removed": "removed a cloud",
+};
+
+const PROVIDER_NAMES: Record<string, string> = {
+  cloudstack: "CloudStack",
+  openstack: "OpenStack",
+  proxmox: "Proxmox VE",
+  aws: "AWS",
+};
+
+const CHECK_WORDS: Record<string, string> = {
+  connected: "connection works",
+  failed: "connection failed",
+  next_release: "adapter in the next release",
 };
 
 export function describe(event: AuditEvent): string {
@@ -36,6 +52,7 @@ export const FAMILIES: Array<{ id: string; label: string; match: (action: string
   { id: "runs", label: "Plans and runs", match: (a) => /^(plan|deploy|destroy|project)\./.test(a) },
   { id: "machines", label: "Machines", match: (a) => a.startsWith("machine.") },
   { id: "policy", label: "Policy", match: (a) => a.startsWith("policy.") },
+  { id: "clouds", label: "Clouds", match: (a) => a.startsWith("cloud.") },
   { id: "auth", label: "Sign-ins", match: (a) => /^(auth|profile|identity)\./.test(a) },
 ];
 
@@ -47,6 +64,10 @@ export function detailText(event: AuditEvent): string {
     .map(([k, v]) => {
       const value = Array.isArray(v) ? v.join(", ") : String(v);
       if (k === "sha256") return `plan ${value.slice(0, 10)}`;
+      if (k === "cloud") return `on ${value}`;
+      if (k === "provider") return PROVIDER_NAMES[value] ?? value;
+      if (k === "state") return CHECK_WORDS[value] ?? value;
+      if (k === "accounts") return `${value} user ${value === "1" ? "account" : "accounts"} forgotten`;
       if (k === "public_ips") return `${value} ${value === "1" ? "address" : "addresses"}`;
       if (k === "disk_gb") return `${value} GB disk`;
       if (["machines", "networks"].includes(k)) return `${value} ${value === "1" ? k.slice(0, -1) : k}`;

@@ -38,8 +38,8 @@ partial unique index for "one unfinished job per project".
 Celery.
 
 **Because:** background tasks die with the process and leave projects stuck
-forever. A broker solves that but adds a service to run in a four-machine
-lab. The database is already there and gives the same guarantees at this
+forever. A broker solves that but adds a service to run next to a
+four-machine cluster. The database is already there and gives the same guarantees at this
 scale.
 
 ## 4. Each user gets their own CloudStack account
@@ -50,20 +50,20 @@ with the project owner's key.
 **Instead of:** one key that acts for everyone.
 
 **Because:** with a shared key, the portal's own ownership check is the only
-thing between two students. With per-user keys CloudStack enforces it as
+thing between two users. With per-user keys CloudStack enforces it as
 well, and CloudStack's resource limits become a second copy of the quota.
 
 **Cost:** an account bootstrap step, and encrypted secrets in the database.
-`IDENTITY_MODE=shared` keeps the old behaviour for single-tenant labs.
+`IDENTITY_MODE=shared` keeps the old behaviour for single-tenant setups.
 
 ## 5. Policy is a YAML file with fixed rule types
 
 **Chosen:** a small set of built-in checks, parameterised by
-`policies/lab.yaml`.
+`policies/default.yaml`.
 
 **Instead of:** hard-coded limits, or OPA with Rego.
 
-**Because:** a lab admin can change a quota without a deploy, and the same
+**Because:** a platform admin can change a quota without a deploy, and the same
 function runs in the browser path, the submit path and the worker. OPA
 would be the right answer with more rule authors and more rule variety. For
 a dozen rules it is one more binary and one more language.
@@ -91,5 +91,27 @@ the network's source NAT address in a second apply.
 
 **Because:** provider 0.6 has both resources, so everything shows up in one
 plan and is removed by one destroy. The price is one public address per
-network that publishes something, which matters in a lab with a small
-range. That is why the quota counts addresses.
+network that publishes something, which matters on a cloud with a small
+public range. That is why the quota counts addresses.
+
+## 8. Providers are described once, and connections are checked for real
+
+**Chosen:** each provider (CloudStack, OpenStack, Proxmox VE, AWS) is one
+entry in `clouds.py`: its form fields, which of them are secrets, and whether
+the portal can deploy to it. The UI draws its forms from that entry. A
+connection check makes a real call (`listZones` for CloudStack) and reports
+what it found.
+
+**Instead of:** a form per provider in the frontend, and a "save" that
+assumes the details are right.
+
+**Because:** a field added in one place cannot drift between the API and the
+UI, and an admin learns about a wrong key or zone when connecting, not when
+someone's deploy fails. Providers whose adapters are not shipped yet can
+still be saved, and the check says when they arrive instead of pretending to
+connect.
+
+**Cost:** the primary cloud still comes from the environment, so changing
+it means a restart. Clouds added in the UI can be removed and re-added, not
+edited.
+

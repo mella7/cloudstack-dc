@@ -17,6 +17,19 @@ group("activity wording", () => {
     );
   });
 
+  it("reads cloud events without ids or raw states", () => {
+    const event = {
+      id: 3,
+      at: "",
+      actor: "carol",
+      action: "cloud.connected",
+      project_id: null,
+      detail: { cloud: "aws-prod", provider: "aws", state: "next_release" },
+    };
+    expect(describe(event)).toBe("connected a cloud");
+    expect(detailText(event)).toBe("on aws-prod, AWS, adapter in the next release");
+  });
+
   it("labels days relative to today", () => {
     expect(dayLabel(new Date(2026, 11, 12, 9).toISOString(), now)).toBe("Today");
     expect(dayLabel(new Date(2026, 11, 11, 23).toISOString(), now)).toBe("Yesterday");

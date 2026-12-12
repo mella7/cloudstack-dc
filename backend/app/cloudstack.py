@@ -41,6 +41,8 @@ class CloudStackError(RuntimeError):
 
 
 class CloudStack(Protocol):
+    def list_zones(self) -> list[str]: ...
+
     def ensure_account(self, username: str, limits: dict[str, int]) -> dict: ...
 
     def enable_static_nat(self, network_id: str, vm_id: str, rules: list[dict]) -> dict: ...
@@ -105,6 +107,14 @@ class RealCloudStack:
                 raise CloudStackError(res.get("jobresult", {}).get("errortext", f"job {job_id} failed"))
             time.sleep(2)
         raise CloudStackError(f"job {job_id} timed out")
+
+    # ---- connection check ----------------------------------------------
+
+    def list_zones(self) -> list[str]:
+        """The cheapest call that proves the URL, the key and the signature
+        are all right, and says which zones the key can see."""
+        zones = self.call("listZones", available="true").get("zone", [])
+        return [z["name"] for z in zones]
 
     # ---- identity (called with the admin key only) ---------------------
 
@@ -244,6 +254,8 @@ class FakeCloudStack:
     def __init__(self, creds: Credentials, settings: Settings):
         self.path = Path(settings.workspace_root) / ".fake-cloudstack.json"
         self.fail_at = settings.dry_run_fail_at
+        self.creds = creds
+        self.zone = settings.zone
 
     def _load(self) -> dict:
         if self.path.exists():
@@ -253,6 +265,13 @@ class FakeCloudStack:
     def _save(self, data: dict) -> None:
         self.path.parent.mkdir(parents=True, exist_ok=True)
         self.path.write_text(json.dumps(data))
+
+    def list_zones(self) -> list[str]:
+        # A key starting with "bad" stands in for wrong credentials, so the
+        # failure path of a connection check can be exercised in dry run.
+        if self.creds.api_key.startswith("bad"):
+            raise CloudStackError("listZones failed (401): unable to verify user credentials and/or request signature")
+        return sorted({self.zone, "zone1", "zone2"})
 
     def ensure_account(self, username: str, limits: dict[str, int]) -> dict:
         with self._lock:

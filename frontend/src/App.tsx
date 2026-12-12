@@ -5,6 +5,7 @@ import { api, hasToken, setToken, whenSignedOut } from "./lib/api";
 import { ICON } from "./lib/icons";
 import { currentTheme, setTheme, type Theme } from "./lib/theme";
 import Activity from "./pages/Activity";
+import Clouds from "./pages/Clouds";
 import Designer from "./pages/Designer";
 import Login from "./pages/Login";
 import ProjectDetail from "./pages/ProjectDetail";
@@ -14,6 +15,7 @@ import type { Catalog, Me, Project, StarterTemplate } from "./types/topology";
 type View =
   | { name: "projects" }
   | { name: "activity" }
+  | { name: "clouds" }
   | { name: "designer"; editing: Project | null; starter: StarterTemplate | null }
   | { name: "detail"; projectId: string };
 
@@ -44,11 +46,13 @@ export default function App() {
 
   const loadMe = useCallback(() => api.me().then(setMe).catch(() => undefined), []);
 
+  const loadCatalog = useCallback(() => api.catalog().then(setCatalog).catch(() => undefined), []);
+
   useEffect(() => {
     if (!signedIn) return;
     void loadMe();
-    api.catalog().then(setCatalog).catch(() => undefined);
-  }, [signedIn, loadMe]);
+    void loadCatalog();
+  }, [signedIn, loadMe, loadCatalog]);
 
   // Usage changes whenever a run finishes, so refresh it on navigation.
   useEffect(() => {
@@ -72,21 +76,26 @@ export default function App() {
     <div className="app">
       <header className="topbar">
         <span className="brand">cloudstack-dc</span>
-        <span className="zone hide-narrow" title="CloudStack zone">
-          {catalog.zone}
-          {catalog.dry_run && (
-            <span className="dry" title="No cluster is attached. Terraform and CloudStack are simulated.">
-              Dry run
-            </span>
-          )}
-        </span>
+        {catalog.dry_run && (
+          <span className="dry hide-narrow" title="No cloud is attached. Terraform and the cloud API are simulated.">
+            Dry run
+          </span>
+        )}
         <nav className="nav" aria-label="Sections">
-          <button aria-current={view.name !== "activity" ? "page" : undefined} onClick={() => setView({ name: "projects" })}>
+          <button
+            aria-current={!["activity", "clouds"].includes(view.name) ? "page" : undefined}
+            onClick={() => setView({ name: "projects" })}
+          >
             Projects
           </button>
           <button aria-current={view.name === "activity" ? "page" : undefined} onClick={() => setView({ name: "activity" })}>
-            {me.role === "instructor" ? "Lab" : "Activity"}
+            Activity
           </button>
+          {me.role === "admin" && (
+            <button aria-current={view.name === "clouds" ? "page" : undefined} onClick={() => setView({ name: "clouds" })}>
+              Clouds
+            </button>
+          )}
         </nav>
         <span className="spacer" />
         {/* The designer shows its own meters, with the change counted in. */}
@@ -125,6 +134,7 @@ export default function App() {
         />
       )}
       {view.name === "activity" && <Activity me={me} />}
+      {view.name === "clouds" && me.role === "admin" && <Clouds onChanged={() => void loadCatalog()} />}
       {view.name === "designer" && (
         <Designer
           catalog={catalog}
@@ -140,7 +150,6 @@ export default function App() {
           key={view.projectId}
           projectId={view.projectId}
           me={me}
-          zone={catalog.zone}
           onBack={() => setView({ name: "projects" })}
           onEdit={(p) => setView({ name: "designer", editing: p, starter: null })}
         />
@@ -151,8 +160,8 @@ export default function App() {
           title={`${me.username}, ${me.role}`}
           lead={
             me.cloudstack_account
-              ? `Your projects run as the CloudStack account ${me.cloudstack_account}, with its own key and limits.`
-              : "Your own CloudStack account is created the first time you deploy."
+              ? `On the primary cloud your projects run as the account ${me.cloudstack_account}, with its own key and limits.`
+              : "Your own account on a cloud is created the first time you deploy there."
           }
           onClose={() => setProfile(false)}
         >

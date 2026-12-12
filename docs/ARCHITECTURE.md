@@ -12,7 +12,7 @@ derived, and can be thrown away and rebuilt.
 | Step | Code | What can stop it |
 |---|---|---|
 | Schema | `schema.py` | Illegal link, machine with no network, two things on one public port |
-| Policy | `policy.py` + `policies/lab.yaml` | Quota, size, lifetime, exposure rules |
+| Policy | `policy.py` + `policies/default.yaml` | Quota, size, lifetime, exposure rules |
 | Job | `jobs.py` | The project already has an unfinished run |
 | Plan | `pipeline.plan_stage` | Policy changed since submission, Terraform validation, provider errors |
 | Approval | `routes/jobs.py` | The user discards the plan |
@@ -22,6 +22,28 @@ derived, and can be thrown away and rebuilt.
 Schema and policy run three times with the same code: while the user is
 drawing (`POST /validate`), when the project is submitted, and again in the
 worker before planning. The worker does not assume a job came through the API.
+
+## Clouds
+
+A project lives on one cloud, chosen when it is created and fixed after
+that: moving it would leave the old resources behind.
+
+The **primary cloud** is the one in the environment (`CLOUDSTACK_*`). At
+startup it is mirrored into the `clouds` table so every project can point
+at a row, but its keys stay in the environment. **Connected clouds** are
+added by an admin on the Clouds page. Their keys are sealed in the database.
+
+`clouds.settings_for(cloud)` returns the server settings with that cloud's
+endpoint, zone and offerings in place, so the generator context, the
+CloudStack client and the Terraform environment all follow the project's
+cloud without knowing there is more than one. Each user gets their own
+account on each cloud the first time they deploy there: the primary cloud
+keeps those keys on the user row, connected clouds in `cloud_accounts`.
+
+Providers are described in `clouds.PROVIDERS`: form fields, which are
+secrets, and whether the portal deploys to them. Apache CloudStack deploys
+today. OpenStack, Proxmox VE and AWS connections can be saved and are listed
+when choosing a cloud; their adapters ship in the next release.
 
 ## Job state machine
 

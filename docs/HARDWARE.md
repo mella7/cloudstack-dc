@@ -23,13 +23,13 @@ from app.models import User
 from app.security import hash_password
 db.init_db()
 with db.session() as s:
-    s.add(User(username="alice", role="student", password_hash=hash_password("change-me-1")))
-    s.add(User(username="bob", role="student", password_hash=hash_password("change-me-2")))
+    s.add(User(username="alice", role="member", password_hash=hash_password("change-me-1")))
+    s.add(User(username="bob", role="member", password_hash=hash_password("change-me-2")))
 PY
 ```
 
 The template needs cloud-init for SSH keys and the first-boot presets to
-work. `allowed.service_offerings` in `policies/lab.yaml` must list offerings
+work. `allowed.service_offerings` in `policies/default.yaml` must list offerings
 that exist in the zone.
 
 ## Checklist

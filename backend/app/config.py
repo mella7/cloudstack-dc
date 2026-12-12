@@ -32,7 +32,7 @@ class Settings(BaseSettings):
     seed_demo_users: bool = True
     database_url: str = "sqlite:///./portal.db"
     workspace_root: str = "./workspaces"
-    policy_file: str = "policies/lab.yaml"
+    policy_file: str = "policies/default.yaml"
     cors_origins: str = "http://localhost:5173"
     metrics_token: str = ""
 
@@ -51,9 +51,12 @@ class Settings(BaseSettings):
     cloudstack_secret_key: str = ""
     cloudstack_domain_id: str = ""
     # per_user: each portal user gets a CloudStack account and API key.
-    # shared: everything runs with the key above (single-tenant labs).
+    # shared: everything runs with the key above (single-tenant setups).
     identity_mode: str = "per_user"
 
+    # The cloud configured above appears in the portal under this name. More
+    # clouds can be connected from the UI by an admin.
+    primary_cloud_name: str = "Primary"
     zone: str = "zone1"
     template: str = "ubuntu-22.04-cloudinit"
     service_offering: str = "Small Instance"

@@ -49,7 +49,7 @@ def test_per_project_limits():
     for i in range(6):
         raw["nodes"].append({"kind": "vm", "id": f"x{i}", "name": f"extra-{i}"})
         raw["edges"].append({"id": f"x{i}", "source": f"x{i}", "target": "net"})
-    assert "limits.max_machines" in rules(check(raw, role="instructor"), "deny")
+    assert "limits.max_machines" in rules(check(raw, role="admin"), "deny")
 
     raw = topology("two-tier")
     raw["nodes"][4]["disk_size_gb"] = 500
@@ -69,7 +69,7 @@ def test_quota_counts_what_the_user_already_holds():
     blocked = policy.denied(check(raw, usage_elsewhere={"machines": 5}))
     assert [f.rule for f in blocked] == ["quotas.machines"]
     assert "5 already in your other projects" in blocked[0].message
-    assert not policy.denied(check(raw, role="instructor", usage_elsewhere={"machines": 5}))
+    assert not policy.denied(check(raw, role="admin", usage_elsewhere={"machines": 5}))
 
 
 def test_lifetime_ceiling():
@@ -102,6 +102,10 @@ def test_policy_file_is_reloaded_when_it_changes(tmp_path, monkeypatch):
     assert "limits.max_machines" not in rules(check(topology()))
 
 
-@pytest.mark.parametrize("role,expected", [("student", 6), ("instructor", 30), ("unknown-role", 6)])
+@pytest.mark.parametrize(
+    "role,expected",
+    # student and instructor are the names before 2.1, kept for old policy files and databases
+    [("member", 6), ("admin", 30), ("student", 6), ("instructor", 30), ("unknown-role", 6)],
+)
 def test_quota_by_role(role, expected):
     assert policy.quota_for(role)["machines"] == expected

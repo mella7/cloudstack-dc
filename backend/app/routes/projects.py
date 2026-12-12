@@ -6,7 +6,7 @@ from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from .. import audit, generator, jobs, metrics, pipeline, policy
+from .. import audit, clouds, generator, jobs, metrics, pipeline, policy
 from ..db import get_db
 from ..deps import current_user, project_for
 from ..models import Job, Project, User, iso, now
@@ -21,6 +21,7 @@ def present(db: Session, project: Project) -> dict:
         "id": project.id,
         "owner": project.owner,
         "name": project.name,
+        "cloud": clouds.summary(clouds.for_project(db, project)),
         "status": project.status,
         "topology": project.topology,
         "applied_topology": project.applied_topology,
@@ -64,7 +65,7 @@ def _enqueue(db: Session, project: Project, kind: str, user: User, auto_approve:
 @router.get("")
 def list_projects(scope: str = "mine", user: User = Depends(current_user), db: Session = Depends(get_db)):
     stmt = select(Project).order_by(Project.created_at.desc())
-    if not (scope == "all" and user.role == "instructor"):
+    if not (scope == "all" and user.role == "admin"):
         stmt = stmt.where(Project.owner == user.username)
     return [present(db, p) for p in db.scalars(stmt)]
 
@@ -76,6 +77,12 @@ def create_project(body: ProjectWrite, user: User = Depends(current_user), db: S
     ).first()
     if taken:
         raise HTTPException(409, f"you already have a project called {body.name}")
+    cloud = clouds.get(db, body.cloud_id)
+    if cloud is None:
+        raise HTTPException(422, "that cloud is not connected")
+    provider = clouds.PROVIDERS[cloud.provider]
+    if not provider.deploys:
+        raise HTTPException(422, f"{cloud.name} is a {provider.label} cloud. {clouds.next_release(provider)}")
     default_ttl, _ = policy.ttl_bounds()
     ttl = body.ttl_hours or default_ttl
     _check_policy(db, user, body, None, ttl)
@@ -83,6 +90,7 @@ def create_project(body: ProjectWrite, user: User = Depends(current_user), db: S
     project = Project(
         owner=user.username,
         name=body.name,
+        cloud_id=cloud.id,
         topology=body.topology.model_dump(mode="json"),
         layout={k: v.model_dump() for k, v in body.layout.items()},
         ttl_hours=ttl,
@@ -92,7 +100,14 @@ def create_project(body: ProjectWrite, user: User = Depends(current_user), db: S
     db.flush()
     job = _enqueue(db, project, "deploy", user)
     audit.record(
-        db, user.username, "project.created", project.id, name=project.name, job=job.id, **body.topology.counts()
+        db,
+        user.username,
+        "project.created",
+        project.id,
+        name=project.name,
+        cloud=cloud.name,
+        job=job.id,
+        **body.topology.counts(),
     )
     db.commit()
     return present(db, project)
@@ -110,6 +125,8 @@ def update_project(
     project = project_for(db, project_id, user)
     if project.status == "destroyed":
         raise HTTPException(409, "this project was destroyed")
+    if body.cloud_id and body.cloud_id != clouds.for_project(db, project).id:
+        raise HTTPException(409, "a project stays on the cloud it was created on")
     owner = db.scalars(select(User).where(User.username == project.owner)).one()
     _check_policy(db, owner, body, project.id, body.ttl_hours or project.ttl_hours)
     if jobs.active(db, project.id):
@@ -177,7 +194,8 @@ def get_terraform(project_id: str, user: User = Depends(current_user), db: Sessi
     project = project_for(db, project_id, user)
     owner = db.scalars(select(User).where(User.username == project.owner)).one()
     topo = Topology.model_validate(project.topology)
-    return {"main.tf": generator.render(topo, pipeline.render_context(project, owner))}
+    cloud_settings = clouds.settings_for(clouds.for_project(db, project))
+    return {"main.tf": generator.render(topo, pipeline.render_context(project, owner, cloud_settings))}
 
 
 @router.get("/{project_id}/jobs")

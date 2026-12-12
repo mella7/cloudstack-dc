@@ -6,13 +6,14 @@ from pathlib import Path
 
 from fastapi import APIRouter, Depends
 from pydantic import ValidationError
+from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from .. import pipeline, policy
+from .. import clouds, pipeline, policy
 from ..config import get_settings
 from ..db import get_db
 from ..deps import current_user
-from ..models import Project, User
+from ..models import Cloud, Project, User
 from ..schema import Topology, ValidateRequest
 
 router = APIRouter(tags=["catalog"])
@@ -38,13 +39,15 @@ def clean_errors(exc: ValidationError) -> list[str]:
 
 
 @router.get("/catalog")
-def catalog(user: User = Depends(current_user)):
+def catalog(user: User = Depends(current_user), db: Session = Depends(get_db)):
     s = get_settings()
+    connected = db.scalars(select(Cloud).order_by(Cloud.builtin.desc(), Cloud.name)).all()
     p = policy.load()
     default_ttl, max_ttl = policy.ttl_bounds(p)
     return {
         "dry_run": s.dry_run,
         "zone": s.zone,
+        "clouds": [clouds.summary(c) for c in connected],
         "defaults": {"template": s.template, "service_offering": s.service_offering},
         "templates": starter_templates(),
         "presets": [

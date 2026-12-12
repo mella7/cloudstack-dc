@@ -20,9 +20,9 @@ import time
 from datetime import timedelta
 from pathlib import Path
 
-from . import audit, cloudstack, db, generator, identity, jobs, logs, metrics, policy, terraform
+from . import audit, clouds, cloudstack, db, generator, identity, jobs, logs, metrics, policy, terraform
 from .cloudstack import CloudStackError
-from .config import get_settings
+from .config import Settings, get_settings
 from .models import Job, Project, User, now
 from .schema import Topology
 from .terraform import PLAN_FILE, Change, Credentials, TerraformError, sha256_file
@@ -38,8 +38,9 @@ def workspace(project_id: str) -> Path:
     return path
 
 
-def render_context(project: Project, user: User) -> generator.RenderContext:
-    s = get_settings()
+def render_context(project: Project, user: User, s: Settings | None = None) -> generator.RenderContext:
+    """s is the settings for the project's cloud (clouds.settings_for)."""
+    s = s or get_settings()
     return generator.RenderContext(
         project=project.name,
         zone=s.zone,
@@ -71,19 +72,20 @@ class _Run:
     """Everything one stage needs, loaded once."""
 
     def __init__(self, job_id: str):
-        self.settings = get_settings()
         with db.session() as s:
             self.job = s.get(Job, job_id)
             self.project = s.get(Project, self.job.project_id)
             self.user = s.query(User).filter(User.username == self.project.owner).one()
-            self.creds: Credentials = identity.credentials_for(s, self.user)
-            self.secrets = identity.secrets_of(self.user)
+            self.cloud = clouds.for_project(s, self.project)
+            self.settings = clouds.settings_for(self.cloud)
+            self.creds: Credentials = identity.credentials_for(s, self.user, self.cloud)
+            self.secrets = identity.secrets_of(s, self.user, self.cloud)
         self.log = logs.writer(job_id, self.secrets)
         self.ws = workspace(self.project.id)
         self.tf = terraform.build(self.settings)
         self.cs = cloudstack.build(self.creds, self.settings)
         self.topology = Topology.model_validate(self.job.topology)
-        self.ctx = render_context(self.project, self.user)
+        self.ctx = render_context(self.project, self.user, self.settings)
 
     def set_project(self, **fields) -> None:
         with db.session() as s:

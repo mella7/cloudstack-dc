@@ -110,5 +110,6 @@ def bob(client):
 
 
 @pytest.fixture
-def prof(client):
-    return Api(client, "prof")
+def carol(client):
+    """The demo admin."""
+    return Api(client, "carol")

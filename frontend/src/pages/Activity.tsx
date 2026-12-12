@@ -10,7 +10,7 @@ const USAGE: Array<[keyof Counts, string]> = [
   ["disk_gb", "Disk, GB"],
 ];
 
-/** Everyone sees their own trail. Instructors also see the whole lab:
+/** Everyone sees their own trail. Admins also see the whole portal:
  * who holds what against their quota, and every action taken. */
 export default function Activity({ me }: { me: Me }) {
   const [events, setEvents] = useState<AuditEvent[] | null>(null);
@@ -25,10 +25,10 @@ export default function Activity({ me }: { me: Me }) {
     // Events carry a project id; the list gives it a name. Destroyed projects
     // are in the list too, so old events still read properly.
     api
-      .projects(me.role === "instructor" ? "all" : "mine")
+      .projects(me.role === "admin" ? "all" : "mine")
       .then((ps) => setNames(new Map(ps.map((p) => [p.id, p.name]))))
       .catch(() => undefined);
-    if (me.role === "instructor") api.overview().then(setOverview).catch(() => undefined);
+    if (me.role === "admin") api.overview().then(setOverview).catch(() => undefined);
   }, [me.role]);
 
   const shown = useMemo(() => {
@@ -55,7 +55,7 @@ export default function Activity({ me }: { me: Me }) {
               <tr>
                 <th>User</th>
                 <th>Role</th>
-                <th>CloudStack account</th>
+                <th>Account on the primary cloud</th>
                 {USAGE.map(([key, label]) => (
                   <th key={key} className="num">
                     {label}
@@ -88,7 +88,7 @@ export default function Activity({ me }: { me: Me }) {
 
       <section className="section">
         <div className="page-head">
-          <h1>{me.role === "instructor" ? "Everything that happened" : "Activity"}</h1>
+          <h1>{me.role === "admin" ? "Everything that happened" : "Activity"}</h1>
           <span className="spacer" />
           <div className="segmented" role="group" aria-label="Show">
             {FAMILIES.map((f) => (

@@ -2,8 +2,8 @@ import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import App from "./App";
 import { initTheme } from "./lib/theme";
-// Fonts are bundled, not fetched from a CDN: a lab portal has to render on a
-// campus network with no route out. Barlow follows the DIN lettering of
+// Fonts are bundled, not fetched from a CDN: the portal has to render on a
+// private network with no route out. Barlow follows the DIN lettering of
 // technical drawings; Plex Mono is kept for what people type or paste.
 import "@fontsource/barlow/400.css";
 import "@fontsource/barlow/500.css";

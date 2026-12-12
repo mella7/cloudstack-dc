@@ -17,7 +17,7 @@ from ..security import issue_token, verify_password
 router = APIRouter(tags=["auth"])
 
 # Failed logins per (client, username). In memory, so per process: enough to
-# slow down guessing in a lab, not a substitute for the IdP's own controls.
+# slow down guessing, not a substitute for the IdP's own controls.
 _FAILURES: dict[tuple[str, str], deque[float]] = defaultdict(deque)
 MAX_FAILURES, WINDOW_SECONDS = 5, 300
 

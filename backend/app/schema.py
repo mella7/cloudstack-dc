@@ -327,6 +327,8 @@ class ProjectWrite(BaseModel):
     topology: Topology
     layout: dict[str, Position] = Field(default_factory=dict)
     ttl_hours: int | None = Field(default=None, ge=1, le=24 * 365)
+    # Where the project lives. Omitted means the primary cloud.
+    cloud_id: str | None = None
 
     @field_validator("name")
     @classmethod

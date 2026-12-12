@@ -1,4 +1,4 @@
-# Guardrails for the lab. Read at startup and on every validation, so a
+# Guardrails for this portal. Read at startup and on every validation, so a
 # change here applies to the next request without a deploy.
 #
 # deny findings block a plan. warn findings are shown and do not block.
@@ -10,12 +10,12 @@ limits:                      # per project
   max_disk_gb_per_machine: 100
 
 quotas:                      # per user, across all of their live projects
-  student:
+  member:
     machines: 6
     networks: 4
     public_ips: 3
     disk_gb: 200
-  instructor:
+  admin:
     machines: 30
     networks: 15
     public_ips: 10
@@ -26,7 +26,7 @@ ttl:
   max_hours: 168
 
 allowed:
-  # Empty list means anything the zone offers.
+  # Empty list means anything the cloud offers.
   service_offerings: ["Small Instance", "Medium Instance"]
   templates: []
   network_supernets: ["10.0.0.0/8", "172.16.0.0/12", "192.168.0.0/16"]
@@ -39,5 +39,5 @@ exposure:
   database_ports: [3306, 5432, 6379, 27017, 9200]
   database_ports_public: deny
   # Set to a CIDR to narrow every ingress rule to it regardless of what was
-  # drawn, e.g. the campus range. null leaves rules as drawn.
+  # drawn, e.g. the office or VPN range. null leaves rules as drawn.
   restrict_ingress_to: null

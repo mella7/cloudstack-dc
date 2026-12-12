@@ -10,14 +10,15 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 from sqlalchemy import select
 
-from . import db
+from . import clouds, db
 from .config import get_settings
 from .models import User
 from .routes import admin, auth, catalog, jobs, projects, vms
+from .routes import clouds as cloud_routes
 from .security import hash_password
 from .worker import Worker
 
-DEMO_USERS = (("alice", "student"), ("bob", "student"), ("prof", "instructor"))
+DEMO_USERS = (("alice", "member"), ("bob", "member"), ("carol", "admin"))
 
 
 def seed_demo_users() -> None:
@@ -37,6 +38,8 @@ async def lifespan(app: FastAPI):
     settings.assert_safe()
     os.makedirs(settings.workspace_root, exist_ok=True)
     db.init_db()
+    with db.session() as s:
+        clouds.sync_builtin(s, settings)
     if settings.seed_demo_users:
         seed_demo_users()
 
@@ -53,7 +56,7 @@ async def lifespan(app: FastAPI):
 app = FastAPI(
     title="cloudstack-dc",
     version="2.0.0",
-    description="Self-service provisioning for an Apache CloudStack lab.",
+    description="Self-service infrastructure with plan review and guardrails, on your own cloud.",
     lifespan=lifespan,
 )
 
@@ -77,5 +80,5 @@ async def readable_validation(_: Request, exc: RequestValidationError):
     return JSONResponse({"detail": "; ".join(messages)}, status_code=422)
 
 
-for module in (auth, catalog, projects, jobs, vms, admin):
+for module in (auth, catalog, projects, jobs, vms, admin, cloud_routes):
     app.include_router(module.router)

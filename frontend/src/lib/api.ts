@@ -1,12 +1,16 @@
 import type {
   AuditEvent,
   Catalog,
+  CheckResult,
+  Cloud,
   Job,
   Layout,
   Machine,
   Me,
   Overview,
   Project,
+  Provider,
+  ProviderId,
   Topology,
   Validation,
 } from "../types/topology";
@@ -88,6 +92,7 @@ export interface ProjectBody {
   topology: Topology;
   layout: Layout;
   ttl_hours?: number;
+  cloud_id?: string;
 }
 
 export const api = {
@@ -120,6 +125,15 @@ export const api = {
 
   audit: (projectId?: string) => req<AuditEvent[]>(`/audit${projectId ? `?project_id=${projectId}` : ""}`),
   overview: () => req<Overview>("/admin/overview"),
+
+  providers: () => req<Provider[]>("/clouds/providers"),
+  clouds: () => req<Cloud[]>("/clouds"),
+  testCloud: (provider: ProviderId, values: Record<string, string>) =>
+    req<CheckResult>("/clouds/test", json("POST", { provider, values })),
+  connectCloud: (name: string, provider: ProviderId, values: Record<string, string>) =>
+    req<Cloud>("/clouds", json("POST", { name, provider, values })),
+  retestCloud: (id: string) => req<Cloud>(`/clouds/${id}/test`, json("POST")),
+  removeCloud: (id: string) => req<{ removed: string }>(`/clouds/${id}`, json("DELETE")),
 };
 
 // ---- log stream ------------------------------------------------------------

@@ -11,7 +11,7 @@ transport, CORS headers, and two users working at the same time.
 It signs in with the demo accounts, so it needs SEED_DEMO_USERS=true (the
 default in dry run). Against a real cluster, pass accounts explicitly:
 
-    python scripts/e2e.py --url http://lab:8000 --user alice:secret --other bob:secret --timeout 1200
+    python scripts/e2e.py --url http://portal:8000 --user alice:secret --other bob:secret --timeout 1200
 
 Every project it creates is named e2e-* and destroyed in a finally block.
 """

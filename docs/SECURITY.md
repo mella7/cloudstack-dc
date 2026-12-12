@@ -4,12 +4,13 @@ What the portal protects, how, and where it stops.
 
 ## Who can do what
 
-| | Student | Instructor |
+| | Member | Admin |
 |---|---|---|
 | Create, plan, approve, destroy own projects | yes | yes |
-| See or act on someone else's project | no, it is reported as "not found" | yes, and the audit log records the instructor as the actor |
+| See or act on someone else's project | no, it is reported as "not found" | yes, and the audit log records the admin as the actor |
 | Read the audit log | own events | all |
-| Quota | from `quotas.student` | from `quotas.instructor` |
+| Connect, check and remove clouds | no | yes |
+| Quota | from `quotas.member` | from `quotas.admin` |
 
 ## Controls
 
@@ -23,7 +24,7 @@ registers a key for them and sets their resource limits. It is not used to
 plan, apply or call the API for a project.
 
 **Nothing is created without approval.** A deploy stops at
-`awaiting_approval`. Only the owner or an instructor can approve, and the
+`awaiting_approval`. Only the owner or an admin can approve, and the
 apply stage runs the approved plan file only if its hash still matches.
 
 **Secrets at rest.** Each user's CloudStack secret and console password are
@@ -46,8 +47,15 @@ newlines and `${` / `%{` interpolation when rendered. A test runs hostile
 values through a real HCL parser.
 
 **Exposure policy.** By default, management ports cannot be opened to
-`0.0.0.0/0` and datastore ports cannot be published at all. A lab can also
-force every ingress rule down to one range with `exposure.restrict_ingress_to`.
+`0.0.0.0/0` and datastore ports cannot be published at all. An admin can
+also force every ingress rule down to one range with
+`exposure.restrict_ingress_to`.
+
+**Cloud connections.** Only admins can see or change them. A connection's
+keys are sealed with the same Fernet key as user secrets, the API only ever
+says which secrets are set, and every key of the cloud a job runs on is
+masked out of its log. The primary cloud's keys never enter the database at
+all; they stay in the environment.
 
 **Sessions.** HS256 tokens, eight hours, kept in `sessionStorage` and sent
 as a bearer header. They never appear in a URL, which is why the log stream
@@ -82,7 +90,7 @@ recorded with actor and project, in the same transaction as the change.
 - **No CSRF concern by construction** (bearer header, no cookies), but that
   also means a script injected into the page could read the token. The UI
   renders all user-supplied text as text, never as HTML.
-- **Dry-run demo accounts** (`alice`, `bob`, `prof`, password equal to the
+- **Dry-run demo accounts** (`alice`, `bob`, `carol`, password equal to the
   username) exist only when `SEED_DEMO_USERS=true`.
 
 ## Reporting

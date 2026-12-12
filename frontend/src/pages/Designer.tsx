@@ -43,6 +43,11 @@ function Editor({ catalog, owner, editing, starter, onDone, onCancel }: Props) {
   const [selected, setSelected] = useState<string | null>(null);
   const [name, setName] = useState(editing?.name ?? (starter ? starter.id : ""));
   const [ttl, setTtl] = useState(editing?.ttl_hours ?? catalog.policy.ttl.default_hours);
+  // A project stays on the cloud it was created on; a new one starts on the
+  // primary cloud, or the first one projects can go to.
+  const firstUsable = catalog.clouds.find((c) => c.builtin && c.deployable) ?? catalog.clouds.find((c) => c.deployable);
+  const [cloudId, setCloudId] = useState(editing?.cloud.id ?? firstUsable?.id ?? "");
+  const cloud = editing?.cloud ?? catalog.clouds.find((c) => c.id === cloudId) ?? firstUsable;
   const [validation, setValidation] = useState<Validation | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
@@ -130,7 +135,7 @@ function Editor({ catalog, owner, editing, starter, onDone, onCancel }: Props) {
     setSaving(true);
     setError(null);
     try {
-      const body = { name, topology, layout: toLayout(nodes), ttl_hours: ttl };
+      const body = { name, topology, layout: toLayout(nodes), ttl_hours: ttl, cloud_id: cloud?.id };
       onDone(editing ? await api.updateProject(editing.id, body) : await api.createProject(body));
     } catch (e) {
       setError(e instanceof ApiError ? e.message : String(e));
@@ -172,6 +177,28 @@ function Editor({ catalog, owner, editing, starter, onDone, onCancel }: Props) {
             </option>
           ))}
         </select>
+        {catalog.clouds.length > 1 && (
+          <>
+            <label className="subbar-label hide-narrow" htmlFor="cloud">
+              Cloud
+            </label>
+            <select
+              id="cloud"
+              className="input w-cloud hide-narrow"
+              value={cloud?.id ?? ""}
+              disabled={Boolean(editing)}
+              title={editing ? "A project stays on the cloud it was created on" : `${cloud?.name} on ${cloud?.provider_label}`}
+              onChange={(e) => setCloudId(e.target.value)}
+            >
+              {catalog.clouds.map((c) => (
+                <option key={c.id} value={c.id} disabled={!c.deployable}>
+                  {c.name}, {c.region}
+                  {c.deployable ? "" : ", next release"}
+                </option>
+              ))}
+            </select>
+          </>
+        )}
         <span className="spacer" />
         {validation && (
           <div className="after" title="What you would hold once this plan is applied">
@@ -204,7 +231,7 @@ function Editor({ catalog, owner, editing, starter, onDone, onCancel }: Props) {
               title={name || "Untitled"}
               fields={[
                 { label: "Owner", value: editing?.owner ?? owner },
-                { label: "Zone", value: catalog.zone },
+                { label: "Cloud", value: cloud ? `${cloud.name}, ${cloud.region}` : catalog.zone },
                 { label: "Lifetime", value: lifetime(ttl) },
                 { label: "Status", value: editing ? "Editing" : "Draft" },
               ]}

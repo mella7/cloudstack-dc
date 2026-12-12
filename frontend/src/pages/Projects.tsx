@@ -78,7 +78,7 @@ export default function Projects({ me, catalog, onOpen, onNew }: Props) {
     <main className="page">
       <div className="page-head">
         <h1>{scope === "all" ? "Everyone's projects" : "Projects"}</h1>
-        {me.role === "instructor" && (
+        {me.role === "admin" && (
           <div className="segmented" role="group" aria-label="Whose projects">
             <button aria-pressed={scope === "mine"} onClick={() => setScope("mine")}>
               Mine
@@ -129,7 +129,11 @@ export default function Projects({ me, catalog, onOpen, onNew }: Props) {
                 <Thumb topology={p.topology} layout={p.layout} />
                 <span className="who">
                   <span className="name">{p.name}</span>
-                  <span className="meta">{scope === "all" ? `${p.owner}, ${summary(p)}` : summary(p)}</span>
+                  <span className="meta">
+                    {[scope === "all" ? p.owner : null, summary(p), catalog.clouds.length > 1 ? `on ${p.cloud.name}` : null]
+                      .filter(Boolean)
+                      .join(", ")}
+                  </span>
                 </span>
                 <span className="wide">
                   {p.outputs.endpoints?.[0]?.hint ? (

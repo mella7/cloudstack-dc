@@ -120,10 +120,56 @@ def tour(page: Page, cam: Camera, url: str, name: str) -> None:
 
     page.get_by_role("button", name="Back", exact=True).click()
     page.get_by_role("button", name="Sign out").click()
-    page.get_by_role("button", name="prof").click()
-    page.get_by_role("button", name="Lab").click()
+    page.get_by_role("button", name="carol").click()
+    nav = page.get_by_role("navigation", name="Sections")
+    nav.get_by_role("button", name="Activity").click()
     page.get_by_role("heading", name="Who holds what").wait_for()
     cam.shot("activity", settle=1000)
+
+    # Connect a second CloudStack cloud and an OpenStack one, as an admin.
+    nav.get_by_role("button", name="Clouds").click()
+    page.get_by_role("heading", name="Clouds").wait_for()
+    connect(
+        page,
+        "openstack",
+        "openstack-zurich",
+        {
+            "Identity URL": "https://keystone.example.com:5000/v3",
+            "Region": "RegionOne",
+            "Project": "platform",
+            "User domain": "Default",
+            "Username": "cloudstack-dc",
+            "Password": "example-password",
+        },
+    )
+    connect(
+        page,
+        "cloudstack",
+        "datacenter-2",
+        {
+            "API URL": "https://cloud2.example.com/client/api",
+            "Zone": "zone2",
+            "Admin API key": "example-admin-key",
+            "Admin secret key": "example-admin-secret",
+        },
+        shot=cam,
+    )
+    page.locator(".cloud-row").filter(has_text="datacenter-2").wait_for()
+    cam.shot("clouds", settle=800)
+
+
+def connect(page: Page, provider: str, name: str, fields: dict[str, str], shot: Camera | None = None) -> None:
+    page.get_by_role("button", name="Connect a cloud").click()
+    page.locator(f".provider input[value={provider}]").check(force=True)
+    page.get_by_label("Name in the portal").fill(name)
+    for label, value in fields.items():
+        page.get_by_label(label, exact=True).fill(value)
+    page.get_by_role("button", name="Test connection").click()
+    page.get_by_role("status").wait_for()
+    if shot:
+        shot.shot("connect", settle=500)
+    page.get_by_role("button", name="Save connection").click()
+    page.locator(".dialog").wait_for(state="detached")
 
 
 def main() -> None:

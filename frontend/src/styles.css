@@ -568,6 +568,10 @@ textarea.input {
   white-space: nowrap;
 }
 
+.subbar .input {
+  flex: none;
+}
+
 .w-name {
   width: 192px;
 }
@@ -1023,6 +1027,223 @@ button.register-row:focus-visible {
 .starter-desc {
   max-width: 56ch;
   color: var(--text-2);
+}
+
+/* ---- clouds ------------------------------------------------------------------ */
+
+.page-lead {
+  max-width: 64ch;
+  margin-top: 4px;
+  color: var(--text-2);
+}
+
+.cloud-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1.2fr) minmax(0, 1.4fr) 160px 192px 80px 128px;
+  align-items: center;
+  gap: 24px;
+  padding: 16px 24px;
+}
+
+.cloud-row.head {
+  padding-top: 8px;
+  padding-bottom: 8px;
+  background: var(--wash);
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 16px;
+  color: var(--text-3);
+}
+
+.cloud-row .who {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+}
+
+.cloud-row .name {
+  font-size: 16px;
+  font-weight: 600;
+  line-height: 24px;
+}
+
+.cloud-row code {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--text-2);
+}
+
+.cloud-check {
+  display: grid;
+  gap: 4px;
+}
+
+.cloud-state {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.cloud-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+.btn.small.icon-only {
+  width: 32px;
+  padding: 0;
+}
+
+.cloud-message {
+  margin: -8px 24px 16px;
+  color: var(--text-2);
+}
+
+/* The connect form: providers on the left, the chosen one's fields on the
+   right, and the result of a check above the buttons. */
+.connect {
+  display: grid;
+  grid-template-columns: 256px minmax(0, 1fr);
+  gap: 24px 32px;
+  align-items: start;
+}
+
+.provider-pick {
+  display: grid;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.provider {
+  position: relative;
+  display: grid;
+  grid-template-columns: 16px minmax(0, 1fr);
+  gap: 8px;
+  padding: 8px;
+  border: 1px solid transparent;
+  border-radius: var(--r-control);
+  cursor: pointer;
+  transition: background-color var(--fast) var(--ease), border-color var(--fast) var(--ease);
+}
+
+.provider input {
+  position: absolute;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.provider svg {
+  margin-top: 4px;
+  color: var(--text-2);
+}
+
+.provider:hover {
+  background: var(--wash);
+}
+
+.provider.picked {
+  background: var(--raised);
+  border-color: var(--line-strong);
+}
+
+.provider:focus-within {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.provider-text {
+  display: grid;
+  gap: 4px;
+}
+
+.provider-name {
+  font-weight: 600;
+}
+
+.provider-summary {
+  font-size: 13px;
+  line-height: 18px;
+  color: var(--text-3);
+}
+
+.connect-fields {
+  min-width: 0;
+}
+
+.field-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0 16px;
+}
+
+.field .hint {
+  font-size: 13px;
+}
+
+.warn-text {
+  color: var(--busy-ink);
+}
+
+.more summary {
+  margin-bottom: 16px;
+  color: var(--text-2);
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.more summary:hover {
+  color: var(--ink);
+}
+
+.connect > .notice,
+.check-result,
+.connect > .dialog-foot {
+  grid-column: 1 / -1;
+}
+
+.connect > .dialog-foot {
+  margin-top: 0;
+}
+
+.check-result {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  margin: 0;
+  padding: 8px 16px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-control);
+  background: var(--wash);
+}
+
+.check-result .lamp {
+  transform: translateY(-1px);
+}
+
+.check-result.connected {
+  border-color: rgba(30, 158, 90, 0.35);
+}
+
+.check-result.failed {
+  border-color: rgba(214, 51, 44, 0.35);
+}
+
+.check-result.next_release {
+  border-color: rgba(209, 143, 0, 0.35);
+}
+
+.w-cloud {
+  width: 192px;
+}
+
+input.input.code {
+  font-family: var(--mono);
+  font-size: 13px;
 }
 
 /* ---- designer and project detail: shared panels ---------------------------- */
@@ -2098,7 +2319,26 @@ pre.code {
 
 /* ---- narrow screens --------------------------------------------------------------- */
 
+/* The designer's bar holds name, lifetime, cloud and the quota meters. Below
+   1600px the meters drop their segments and show the numbers alone. */
+@media (max-width: 1599px) {
+  .subbar .after > .subbar-label,
+  .subbar .meters .seg {
+    display: none;
+  }
+  .subbar .meters .count {
+    margin-left: 0;
+  }
+}
+
 @media (max-width: 1100px) {
+  .cloud-row {
+    grid-template-columns: minmax(0, 1fr) 160px 192px 128px;
+  }
+  .cloud-row > .wide,
+  .cloud-row > .num {
+    display: none;
+  }
   .signin {
     grid-template-columns: minmax(0, 1fr);
   }
@@ -2195,6 +2435,22 @@ pre.code {
   .starter {
     grid-template-columns: 112px minmax(0, 1fr);
     gap: 16px;
+  }
+  .connect {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .field-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .cloud-row {
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 8px 16px;
+    padding: 16px;
+  }
+  .cloud-row.head,
+  .cloud-row > .wide,
+  .cloud-row > .num {
+    display: none;
   }
   .starter .thumb {
     width: 112px;

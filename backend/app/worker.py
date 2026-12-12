@@ -1,6 +1,6 @@
 """The worker: claims jobs, runs their stages, expires old projects.
 
-Runs inside the API process by default (one less thing to deploy in a lab),
+Runs inside the API process by default (one less thing to deploy for a small install),
 or on its own with `python -m app.worker` when the API should stay
 responsive under load. Either way all coordination goes through the
 database, so several workers can run side by side.

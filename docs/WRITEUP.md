@@ -1,6 +1,6 @@
 <!--
 Draft for mella7.me / Medium. Before publishing, check that every sentence
-about the lab matches what you actually ran, and fill in the hardware
+about the cluster matches what you actually ran, and fill in the hardware
 paragraph near the end from docs/HARDWARE.md.
 -->
 
@@ -8,11 +8,11 @@ paragraph near the end from docs/HARDWARE.md.
 
 The first version of `cloudstack-dc` did what I wanted. You dragged networks
 and machines onto a canvas, pressed Deploy, and a FastAPI backend generated
-Terraform and applied it against our CloudStack lab while the log streamed
+Terraform and applied it against a CloudStack test cluster while the log streamed
 into the browser.
 
 Then I went through it the way a reviewer would, and wrote down what would
-go wrong with thirty students instead of one.
+go wrong with thirty users instead of one.
 
 - Two browser tabs pressing Deploy on the same project would run two
   Terraform processes against one state file.
@@ -38,13 +38,14 @@ hash still matches.
 The job also carries its own snapshot of the topology. If someone edits the
 project while a plan is waiting, the approved plan is not affected.
 
-For a teaching lab this turned out to be the feature that matters most.
-"Changing the template replaces your machine" is something you can explain
-ten times, or show once in a diff before it happens.
+For people who do not live in the cloud console every day, this turned out
+to be the feature that matters most. "Changing the template replaces your
+machine" is something you can explain ten times, or show once in a diff
+before it happens.
 
 ## A queue made of one SQL statement
 
-I did not want to add Redis to a four-machine lab, so jobs live in the same
+I did not want to add Redis next to a four-machine cluster, so jobs live in the same
 database as everything else. The interesting part is that correctness comes
 from two small things in SQL, not from locks in Python.
 
@@ -125,7 +126,7 @@ back and says why.
 ## What is still missing
 
 Sign-in is local accounts. The function that reads the token is the only
-thing that has to change for the university's identity provider, but it has
+thing that has to change for an organisation's identity provider, but it has
 not changed yet.
 
 Terraform state sits on the worker's disk, so workers on several hosts would

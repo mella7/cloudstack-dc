@@ -316,7 +316,7 @@ def test_shared_mode_uses_the_one_key(alice, monkeypatch):
     assert seen == ["ADMINKEY-do-not-leak"]
 
 
-def test_another_students_project_does_not_exist_as_far_as_you_can_tell(alice, bob):
+def test_another_users_project_does_not_exist_as_far_as_you_can_tell(alice, bob):
     project = alice.deploy()
     pid, jid = project["id"], project["job"]["id"]
     for r in (
@@ -337,17 +337,17 @@ def test_another_students_project_does_not_exist_as_far_as_you_can_tell(alice, b
     assert all(e["project_id"] != pid for e in bob.get("/audit").json())
 
 
-def test_instructors_see_everything_and_students_cannot_ask_to(alice, bob, prof):
+def test_admins_see_everything_and_members_cannot_ask_to(alice, bob, carol):
     alice.deploy("a-project")
     bob.submit("b-project")
-    assert {p["name"] for p in prof.get("/projects?scope=all").json()} == {"a-project", "b-project"}
+    assert {p["name"] for p in carol.get("/projects?scope=all").json()} == {"a-project", "b-project"}
     assert (
         alice.get("/projects?scope=all").json()[0]["owner"] == "alice"
         and len(alice.get("/projects?scope=all").json()) == 1
     )
     assert alice.get("/admin/overview").status_code == 403
-    overview = prof.get("/admin/overview").json()
-    assert {u["username"]: u["usage"]["machines"] for u in overview["users"]} == {"alice": 2, "bob": 2, "prof": 0}
+    overview = carol.get("/admin/overview").json()
+    assert {u["username"]: u["usage"]["machines"] for u in overview["users"]} == {"alice": 2, "bob": 2, "carol": 0}
 
 
 def test_two_users_can_use_the_same_project_name_but_one_user_cannot(alice, bob):
@@ -511,12 +511,12 @@ def test_machine_controls_and_console(alice):
     assert {"machine.stop", "machine.start", "machine.console"} <= set(actions())
 
 
-def test_an_instructor_acting_on_a_students_machine_is_recorded_as_the_instructor(alice, prof):
+def test_an_admin_acting_on_a_members_machine_is_recorded_as_the_admin(alice, carol):
     project = alice.deploy()
-    assert prof.post(f"/projects/{project['id']}/vms/web/reboot").status_code == 200
+    assert carol.post(f"/projects/{project['id']}/vms/web/reboot").status_code == 200
     with db.session() as s:
         event = s.query(AuditEvent).filter(AuditEvent.action == "machine.reboot").one()
-        assert event.actor == "prof" and event.project_id == project["id"]
+        assert event.actor == "carol" and event.project_id == project["id"]
 
 
 # ---- logs, audit, metrics ---------------------------------------------------------------------
@@ -606,11 +606,11 @@ def test_destroying_something_that_was_never_built(alice):
     assert alice.submit().status_code == 201, "the name is free again"
 
 
-def test_catalog_lists_templates_and_the_users_limits(alice, prof):
+def test_catalog_lists_templates_and_the_users_limits(alice, carol):
     cat = alice.get("/catalog").json()
     assert [t["id"] for t in cat["templates"]] == ["load-balanced", "single-web", "static-nat", "two-tier"]
     assert cat["policy"]["quota"]["machines"] == 6 and cat["dry_run"] is True
-    assert prof.get("/catalog").json()["policy"]["quota"]["machines"] == 30
+    assert carol.get("/catalog").json()["policy"]["quota"]["machines"] == 30
 
 
 def test_layout_is_stored_but_is_not_part_of_the_contract(alice):

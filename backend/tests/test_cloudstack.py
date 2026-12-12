@@ -164,3 +164,16 @@ def test_a_failed_async_job_surfaces_cloudstacks_own_message(api):
     )
     with pytest.raises(CloudStackError, match="host is in maintenance"):
         cs.vm_action("vm-1", "stop")
+
+
+def test_a_connection_check_lists_the_zones_the_key_can_see(api):
+    scripted, cs = api({"listZones": {"count": 2, "zone": [{"name": "zone1"}, {"name": "zone2"}]}})
+    assert cs.list_zones() == ["zone1", "zone2"]
+    assert scripted.calls[0][1]["available"] == "true"
+    assert "signature" in scripted.calls[0][1]
+
+
+def test_a_wrong_key_fails_the_check_with_the_servers_reason(api):
+    _, cs = api({"listZones": {"_status": 401, "errortext": "unable to verify user credentials"}})
+    with pytest.raises(CloudStackError, match="unable to verify user credentials"):
+        cs.list_zones()

@@ -29,7 +29,7 @@ class User(Base):
     id: Mapped[str] = mapped_column(String, primary_key=True, default=new_id)
     username: Mapped[str] = mapped_column(String, unique=True, index=True)
     password_hash: Mapped[str] = mapped_column(String)
-    role: Mapped[str] = mapped_column(String, default="student")  # student | instructor
+    role: Mapped[str] = mapped_column(String, default="member")  # member | admin
     ssh_public_key: Mapped[str] = mapped_column(Text, default="")
 
     # CloudStack identity for this user. The secret and password are stored
@@ -51,12 +51,62 @@ class User(Base):
         }
 
 
+class Cloud(Base):
+    """A cloud the portal can put projects on.
+
+    The primary cloud comes from the server's environment (CLOUDSTACK_*) and
+    is mirrored here at startup so every project can point at a row. Clouds
+    an admin connects in the UI keep their keys here, sealed with a key
+    derived from SECRET_KEY. Non-secret fields are plain JSON, so the UI can
+    show them back.
+    """
+
+    __tablename__ = "clouds"
+
+    id: Mapped[str] = mapped_column(String, primary_key=True, default=new_id)
+    name: Mapped[str] = mapped_column(String, unique=True)
+    provider: Mapped[str] = mapped_column(String)  # cloudstack | openstack | proxmox | aws
+    endpoint: Mapped[str] = mapped_column(String, default="")
+    region: Mapped[str] = mapped_column(String, default="")  # zone, region or node
+    settings: Mapped[dict] = mapped_column(JSON, default=dict)
+    secrets_enc: Mapped[str] = mapped_column(Text, default="")
+    builtin: Mapped[bool] = mapped_column(Boolean, default=False)
+    created_by: Mapped[str] = mapped_column(String, default="system")
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=now)
+    # Last connection check: True, False, or None for never checked or not
+    # checkable yet.
+    check_ok: Mapped[bool | None] = mapped_column(Boolean, nullable=True)
+    check_message: Mapped[str] = mapped_column(Text, default="")
+    checked_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
+
+
+class CloudAccount(Base):
+    """A portal user's own account on a connected cloud. The primary cloud
+    keeps using the columns on User, so existing installs need no move."""
+
+    __tablename__ = "cloud_accounts"
+    __table_args__ = (Index("uq_cloud_account", "cloud_id", "username", unique=True),)
+
+    id: Mapped[str] = mapped_column(String, primary_key=True, default=new_id)
+    cloud_id: Mapped[str] = mapped_column(String, ForeignKey("clouds.id"))
+    username: Mapped[str] = mapped_column(String)
+    account: Mapped[str] = mapped_column(String, default="")
+    api_key: Mapped[str] = mapped_column(String, default="")
+    secret_enc: Mapped[str] = mapped_column(Text, default="")
+    password_enc: Mapped[str] = mapped_column(Text, default="")
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=now)
+
+
 class Project(Base):
     __tablename__ = "projects"
 
     id: Mapped[str] = mapped_column(String, primary_key=True, default=new_id)
     owner: Mapped[str] = mapped_column(String, index=True)
     name: Mapped[str] = mapped_column(String)
+    # Which cloud the project lives on. Fixed at creation: moving would leave
+    # the old resources behind. Null on rows from before 2.1, meaning the
+    # primary cloud.
+    cloud_id: Mapped[str | None] = mapped_column(String, nullable=True)
 
     # draft | planning | awaiting_approval | applying | running | failed |
     # destroying | destroyed

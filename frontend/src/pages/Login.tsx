@@ -71,7 +71,7 @@ export default function Login({ onSignedIn }: { onSignedIn: () => void }) {
             fields={[
               { label: "Networks", value: "2" },
               { label: "Machines", value: "2" },
-              { label: "Zone", value: "Lab cluster" },
+              { label: "Cloud", value: "Primary" },
               { label: "Lifetime", value: "3 days" },
             ]}
           />
@@ -84,14 +84,14 @@ export default function Login({ onSignedIn }: { onSignedIn: () => void }) {
             <span className="step-n">2</span>Read the Terraform plan it turns into
           </li>
           <li>
-            <span className="step-n">3</span>Approve it, and it lands on the lab cluster
+            <span className="step-n">3</span>Approve it, and it lands on your cloud
           </li>
         </ol>
       </section>
 
       <form onSubmit={submit}>
         <h1 className="brand">cloudstack-dc</h1>
-        <p className="lead">Self-service machines and networks on the lab's CloudStack cluster.</p>
+        <p className="lead">Self-service networks and machines on your own cloud, with every change planned and approved first.</p>
         {error && <p className="notice">{error}</p>}
         <div className="field">
           <label htmlFor="username">Username</label>
@@ -114,12 +114,12 @@ export default function Login({ onSignedIn }: { onSignedIn: () => void }) {
 
         {dryRun && (
           <div className="demo-users">
-            <p className="hint">Dry run with no cluster attached. Sign in as a demo user</p>
+            <p className="hint">Dry run with no cloud attached. Sign in as a demo user</p>
             <div className="row wrap">
               {[
-                ["alice", "student"],
-                ["bob", "student"],
-                ["prof", "instructor"],
+                ["alice", "member"],
+                ["bob", "member"],
+                ["carol", "admin"],
               ].map(([user, role]) => (
                 <button key={user} type="button" className="btn small" disabled={busy} onClick={() => signIn(user, user)}>
                   {user} <span className="dim">{role}</span>

@@ -115,10 +115,63 @@ export interface Outputs {
   endpoints?: Endpoint[];
 }
 
+/** Where a project lives, as anyone choosing a cloud sees it. */
+export interface CloudSummary {
+  id: string;
+  name: string;
+  provider: ProviderId;
+  provider_label: string;
+  region: string;
+  deployable: boolean;
+  builtin: boolean;
+}
+
+export type ProviderId = "cloudstack" | "openstack" | "proxmox" | "aws";
+
+export interface ProviderField {
+  key: string;
+  label: string;
+  kind: "endpoint" | "region" | "setting" | "secret";
+  required: boolean;
+  placeholder: string;
+  help: string;
+}
+
+export interface Provider {
+  id: ProviderId;
+  label: string;
+  summary: string;
+  deploys: boolean;
+  region_label: string;
+  fields: ProviderField[];
+}
+
+export type CheckState = "connected" | "failed" | "next_release" | "untested";
+
+export interface CheckResult {
+  ok: boolean | null;
+  state: Exclude<CheckState, "untested">;
+  message: string;
+  zones: string[];
+}
+
+/** A connected cloud, as admins see it. Secrets are only named, never sent. */
+export interface Cloud extends CloudSummary {
+  endpoint: string;
+  region_label: string;
+  settings: Record<string, string>;
+  secrets_set: string[];
+  created_by: string;
+  created_at: string;
+  check: { ok: boolean | null; state: CheckState; message: string; at: string | null };
+  projects: number;
+}
+
 export interface Project {
   id: string;
   owner: string;
   name: string;
+  cloud: CloudSummary;
   status: ProjectStatus;
   topology: Topology;
   applied_topology: Topology | null;
@@ -140,7 +193,7 @@ export interface Machine {
 
 export interface Me {
   username: string;
-  role: "student" | "instructor";
+  role: "member" | "admin";
   has_ssh_key: boolean;
   ssh_public_key: string;
   cloudstack_account: string | null;
@@ -159,6 +212,7 @@ export interface StarterTemplate {
 export interface Catalog {
   dry_run: boolean;
   zone: string;
+  clouds: CloudSummary[];
   defaults: { template: string; service_offering: string };
   templates: StarterTemplate[];
   presets: { id: InitPreset; label: string }[];

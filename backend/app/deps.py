@@ -17,8 +17,8 @@ def current_user(
     auth: HTTPAuthorizationCredentials | None = Depends(_bearer),
     db: Session = Depends(get_db),
 ) -> User:
-    """Swapping local accounts for the university IdP means replacing this
-    one function with an OIDC token check. Nothing else reads the token."""
+    """Swapping local accounts for your identity provider means replacing
+    this one function with an OIDC token check. Nothing else reads the token."""
     if auth is None:
         raise HTTPException(401, "sign in first")
     try:
@@ -31,17 +31,17 @@ def current_user(
     return user
 
 
-def instructor(user: User = Depends(current_user)) -> User:
-    if user.role != "instructor":
-        raise HTTPException(403, "instructors only")
+def admin_only(user: User = Depends(current_user)) -> User:
+    if user.role != "admin":
+        raise HTTPException(403, "admins only")
     return user
 
 
 def project_for(db: Session, project_id: str, user: User) -> Project:
-    """Owners see their own projects, instructors see everything. A project
+    """Owners see their own projects, admins see everything. A project
     that exists but is not yours is reported as missing, not forbidden, so
     ids cannot be probed."""
     project = db.get(Project, project_id)
-    if project is None or (project.owner != user.username and user.role != "instructor"):
+    if project is None or (project.owner != user.username and user.role != "admin"):
         raise HTTPException(404, "project not found")
     return project

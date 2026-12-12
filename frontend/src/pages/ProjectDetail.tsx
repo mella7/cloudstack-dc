@@ -17,7 +17,6 @@ import type { AuditEvent, Job, Machine, Me, Project } from "../types/topology";
 interface Props {
   projectId: string;
   me: Me;
-  zone: string;
   onBack: () => void;
   onEdit: (project: Project) => void;
 }
@@ -27,7 +26,7 @@ type Tab = "overview" | "machines" | "terraform" | "activity";
 const BUSY = new Set(["planning", "applying", "destroying"]);
 const PARKED = new Set(["awaiting_approval", "succeeded", "failed", "cancelled"]);
 
-export default function ProjectDetail({ projectId, me, zone, onBack, onEdit }: Props) {
+export default function ProjectDetail({ projectId, me, onBack, onEdit }: Props) {
   const [project, setProject] = useState<Project | null>(null);
   const [machines, setMachines] = useState<Machine[]>([]);
   const [lines, setLines] = useState<string[]>([]);
@@ -179,7 +178,7 @@ export default function ProjectDetail({ projectId, me, zone, onBack, onEdit }: P
               title={project.name}
               fields={[
                 { label: "Owner", value: project.owner },
-                { label: "Zone", value: zone },
+                { label: "Cloud", value: `${project.cloud.name}, ${project.cloud.region}` },
                 {
                   label: "Expires",
                   value: project.expires_at ? timeLeft(project.expires_at) : gone ? "Destroyed" : `${project.ttl_hours} h after deploy`,

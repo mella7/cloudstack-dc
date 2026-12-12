@@ -1,8 +1,8 @@
 """Policy as data.
 
-The schema says what a topology *is*. Policy says what this lab *allows*:
+The schema says what a topology *is*. Policy says what this portal *allows*:
 sizes, quotas, lifetimes and what may be exposed. It lives in a YAML file a
-lab admin can change without touching code, and it is evaluated in three
+platform admin can change without touching code, and it is evaluated in three
 places with the same function: while the user is still drawing, when a
 project is submitted, and again in the worker before anything is planned.
 """
@@ -52,9 +52,16 @@ def ttl_bounds(policy: dict | None = None) -> tuple[int, int]:
     return int(ttl.get("default_hours", 72)), int(ttl.get("max_hours", 168))
 
 
+# Role names before 2.1. A policy file written for them keeps working.
+LEGACY_ROLES = {"student": "member", "instructor": "admin"}
+
+
 def quota_for(role: str, policy: dict | None = None) -> dict[str, int]:
     quotas = (policy or load()).get("quotas", {})
-    return dict(quotas.get(role) or quotas.get("student") or {})
+    # Either side may be old: a new role against an old file, or the reverse.
+    aliases = {**LEGACY_ROLES, **{new: old for old, new in LEGACY_ROLES.items()}}
+    found = quotas.get(role) or quotas.get(aliases.get(role, "")) or quotas.get("member") or quotas.get("student")
+    return dict(found or {})
 
 
 def restrict_ingress_to(policy: dict | None = None) -> str | None:
@@ -64,7 +71,7 @@ def restrict_ingress_to(policy: dict | None = None) -> str | None:
 def evaluate(
     topo: Topology,
     *,
-    role: str = "student",
+    role: str = "member",
     usage_elsewhere: dict[str, int] | None = None,
     has_ssh_key: bool = True,
     ttl_hours: int | None = None,
@@ -149,7 +156,7 @@ def _allowed(topo: Topology, policy: dict) -> list[Finding]:
                     Finding(
                         "allowed.network_supernets",
                         "deny",
-                        f"{net.name} uses {net.cidr}, which is outside the private ranges this lab allows",
+                        f"{net.name} uses {net.cidr}, which is outside the private ranges this policy allows",
                         net.id,
                     )
                 )

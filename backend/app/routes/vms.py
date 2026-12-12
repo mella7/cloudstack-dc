@@ -4,13 +4,11 @@ from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from .. import audit, cloudstack, identity
+from .. import audit, clouds, cloudstack, identity
 from ..cloudstack import CloudStackError
-from ..config import get_settings
 from ..db import get_db
 from ..deps import current_user, project_for
 from ..models import Project, User
-from ..security import unseal
 
 router = APIRouter(prefix="/projects/{project_id}/vms", tags=["machines"])
 
@@ -21,7 +19,8 @@ def _client(db: Session, project: Project) -> tuple[cloudstack.CloudStack, User]
     """Machine operations run as the project's owner, whoever clicked. The
     audit log records who that was."""
     owner = db.scalars(select(User).where(User.username == project.owner)).one()
-    return cloudstack.build(identity.credentials_for(db, owner), get_settings()), owner
+    cloud = clouds.for_project(db, project)
+    return cloudstack.build(identity.credentials_for(db, owner, cloud), clouds.settings_for(cloud)), owner
 
 
 def _machine_id(project: Project, name: str) -> str:
@@ -72,7 +71,8 @@ def vm_console(project_id: str, name: str, user: User = Depends(current_user), d
     vm_id = _machine_id(project, name)
     cs, owner = _client(db, project)
     try:
-        url = cs.console_url(vm_id, owner.cs_account, unseal(owner.cs_password_enc))
+        account, password = identity.console_login(db, owner, clouds.for_project(db, project))
+        url = cs.console_url(vm_id, account, password)
     except CloudStackError as exc:
         raise HTTPException(502, str(exc)) from exc
     audit.record(db, user.username, "machine.console", project.id, machine=name)

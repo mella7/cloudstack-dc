@@ -5,7 +5,7 @@ from __future__ import annotations
 from collections.abc import Iterator
 from contextlib import contextmanager
 
-from sqlalchemy import create_engine, event
+from sqlalchemy import create_engine, event, inspect, text
 from sqlalchemy.orm import DeclarativeBase, Session, sessionmaker
 
 from .config import get_settings
@@ -44,6 +44,23 @@ def init_db() -> None:
     from . import models  # noqa: F401  registers the tables
 
     Base.metadata.create_all(bind=engine())
+    upgrade()
+
+
+def upgrade() -> None:
+    """In-place upgrades for databases created by an older version. Small
+    enough that a migration tool would be more moving parts than changes.
+
+    2.1: projects.cloud_id, and the roles student/instructor are now
+    member/admin.
+    """
+    eng = engine()
+    with eng.begin() as conn:
+        columns = {c["name"] for c in inspect(conn).get_columns("projects")}
+        if "cloud_id" not in columns:
+            conn.execute(text("ALTER TABLE projects ADD COLUMN cloud_id VARCHAR"))
+        conn.execute(text("UPDATE users SET role = 'member' WHERE role = 'student'"))
+        conn.execute(text("UPDATE users SET role = 'admin' WHERE role = 'instructor'"))
 
 
 @contextmanager

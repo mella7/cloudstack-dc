@@ -7,7 +7,7 @@ from sqlalchemy.orm import Session
 from .. import metrics, pipeline, policy
 from ..config import get_settings
 from ..db import get_db
-from ..deps import current_user, instructor
+from ..deps import admin_only, current_user
 from ..models import AuditEvent, Job, Project, User
 
 router = APIRouter(tags=["operations"])
@@ -31,19 +31,19 @@ def prometheus(authorization: str | None = Header(default=None)):
 def audit_log(
     project_id: str | None = None, limit: int = 100, user: User = Depends(current_user), db: Session = Depends(get_db)
 ):
-    """Students see events on their own projects and their own actions.
-    Instructors see everything."""
+    """Members see events on their own projects and their own actions.
+    Admins see everything."""
     stmt = select(AuditEvent).order_by(AuditEvent.id.desc()).limit(min(limit, 500))
     if project_id:
         stmt = stmt.where(AuditEvent.project_id == project_id)
-    if user.role != "instructor":
+    if user.role != "admin":
         mine = select(Project.id).where(Project.owner == user.username)
         stmt = stmt.where(or_(AuditEvent.actor == user.username, AuditEvent.project_id.in_(mine)))
     return [e.as_dict() for e in db.scalars(stmt)]
 
 
 @router.get("/admin/overview")
-def overview(_: User = Depends(instructor), db: Session = Depends(get_db)):
+def overview(_: User = Depends(admin_only), db: Session = Depends(get_db)):
     users = []
     for u in db.scalars(select(User).order_by(User.username)):
         users.append(
