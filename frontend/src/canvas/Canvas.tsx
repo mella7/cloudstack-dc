@@ -32,16 +32,22 @@ interface Props {
 
 const FIT = { padding: 0.25, maxZoom: 1.1 };
 
-/** The live view shares its column with the run log, which opens and closes.
- * Refit when the pane changes size so the drawing is never cut off. While
+/** The live view shares its column with the run log, which opens and closes,
+ * and its parts grow when live addresses and state arrive. Refit when either
+ * the pane or a part changes size, so the drawing is never cut off. While
  * editing, the view is left where the user put it. */
 function RefitOnResize() {
   const { fitView } = useReactFlow();
   const width = useStore((s) => s.width);
   const height = useStore((s) => s.height);
+  const sizes = useStore((s) =>
+    Array.from(s.nodeInternals.values())
+      .map((n) => `${n.width ?? 0}x${n.height ?? 0}`)
+      .join(","),
+  );
   useEffect(() => {
     if (width && height) fitView(FIT);
-  }, [width, height, fitView]);
+  }, [width, height, sizes, fitView]);
   return null;
 }
 
