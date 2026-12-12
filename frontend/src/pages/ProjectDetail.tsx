@@ -1,3 +1,4 @@
+import { ArrowLeft, Check, Copy, Pencil, RotateCcw, Trash2 } from "lucide-react";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { ReactFlowProvider } from "reactflow";
 
@@ -5,7 +6,9 @@ import Canvas from "../canvas/Canvas";
 import { Dialog, Lamp, statusWords } from "../components/Bits";
 import LogTape from "../components/LogTape";
 import PlanView from "../components/PlanView";
+import TitleBlock from "../components/TitleBlock";
 import { api, followJob } from "../lib/api";
+import { ICON } from "../lib/icons";
 import { ownerOf, planByPart } from "../lib/plan";
 import { fromTopology, timeLeft, type CanvasNode } from "../lib/topology";
 import { clock, describe } from "../lib/words";
@@ -14,6 +17,7 @@ import type { AuditEvent, Job, Machine, Me, Project } from "../types/topology";
 interface Props {
   projectId: string;
   me: Me;
+  zone: string;
   onBack: () => void;
   onEdit: (project: Project) => void;
 }
@@ -23,7 +27,7 @@ type Tab = "overview" | "machines" | "terraform" | "activity";
 const BUSY = new Set(["planning", "applying", "destroying"]);
 const PARKED = new Set(["awaiting_approval", "succeeded", "failed", "cancelled"]);
 
-export default function ProjectDetail({ projectId, me, onBack, onEdit }: Props) {
+export default function ProjectDetail({ projectId, me, zone, onBack, onEdit }: Props) {
   const [project, setProject] = useState<Project | null>(null);
   const [machines, setMachines] = useState<Machine[]>([]);
   const [lines, setLines] = useState<string[]>([]);
@@ -138,7 +142,8 @@ export default function ProjectDetail({ projectId, me, onBack, onEdit }: Props) 
   return (
     <div className="screen">
       <div className="subbar">
-        <button className="btn" onClick={onBack}>
+        <button className="btn ghost" onClick={onBack}>
+          <ArrowLeft {...ICON} />
           Back
         </button>
         <div className="statusline">
@@ -150,13 +155,16 @@ export default function ProjectDetail({ projectId, me, onBack, onEdit }: Props) 
         <span className="spacer" />
         {project.status === "failed" && (
           <button className="btn" disabled={busy} onClick={() => act(() => api.retryProject(project.id))}>
+            <RotateCcw {...ICON} />
             Retry
           </button>
         )}
         <button className="btn" disabled={working || gone || job?.status === "awaiting_approval"} onClick={() => onEdit(project)}>
+          <Pencil {...ICON} />
           Edit topology
         </button>
         <button className="btn danger" disabled={working || gone || job?.status === "awaiting_approval"} onClick={() => setDestroying(true)}>
+          <Trash2 {...ICON} />
           Destroy
         </button>
       </div>
@@ -166,6 +174,22 @@ export default function ProjectDetail({ projectId, me, onBack, onEdit }: Props) 
           <ReactFlowProvider>
             <Canvas key={`${project.id}:${view.nodes.length}`} nodes={view.nodes} edges={view.edges} />
           </ReactFlowProvider>
+          <div className="sheet-foot">
+            <TitleBlock
+              title={project.name}
+              fields={[
+                { label: "Owner", value: project.owner },
+                { label: "Zone", value: zone },
+                {
+                  label: "Expires",
+                  value: project.expires_at ? timeLeft(project.expires_at) : gone ? "Destroyed" : `${project.ttl_hours} h after deploy`,
+                },
+                ...(job?.plan_sha256
+                  ? [{ label: job.status === "awaiting_approval" ? "Plan to approve" : "Last plan", value: job.plan_sha256.slice(0, 10), code: true }]
+                  : []),
+              ]}
+            />
+          </div>
         </div>
 
         <aside className="side">
@@ -215,6 +239,7 @@ export default function ProjectDetail({ projectId, me, onBack, onEdit }: Props) 
                       <div className="endpoint" key={`${e.target}-${e.port}`}>
                         <code>{e.hint}</code>
                         <button className="btn small" onClick={() => copy(e.hint)}>
+                          {copied === e.hint ? <Check {...ICON} /> : <Copy {...ICON} />}
                           {copied === e.hint ? "Copied" : "Copy"}
                         </button>
                         <small>

@@ -100,7 +100,7 @@ export default function Activity({ me }: { me: Me }) {
           <input
             className="input w-filter"
             type="search"
-            placeholder="Filter"
+            placeholder="Search events"
             aria-label="Filter events"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
@@ -125,7 +125,7 @@ export default function Activity({ me }: { me: Me }) {
                     <span className="who">{e.actor}</span> {describe(e)}
                     {e.project_id && names.has(e.project_id) && <span className="project"> in {names.get(e.project_id)}</span>}
                   </span>
-                  <span className="detail">{detailText(e)}</span>
+                  <span className="event-detail">{detailText(e)}</span>
                 </li>
               ))}
             </ul>

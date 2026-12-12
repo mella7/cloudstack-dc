@@ -5,6 +5,7 @@ import Canvas from "../canvas/Canvas";
 import Inspector from "../canvas/Inspector";
 import Rail from "../canvas/Rail";
 import { Meters } from "../components/Bits";
+import TitleBlock from "../components/TitleBlock";
 import { api, ApiError } from "../lib/api";
 import {
   DEFAULTS,
@@ -21,13 +22,16 @@ import type { Catalog, Finding, NodeKind, Project, StarterTemplate, TopologyNode
 
 interface Props {
   catalog: Catalog;
+  owner: string;
   editing: Project | null;
   starter: StarterTemplate | null;
   onDone: (project: Project) => void;
   onCancel: () => void;
 }
 
-function Editor({ catalog, editing, starter, onDone, onCancel }: Props) {
+const lifetime = (h: number) => (h >= 48 ? `${h / 24} days` : `${h} hours`);
+
+function Editor({ catalog, owner, editing, starter, onDone, onCancel }: Props) {
   const initial = useMemo(() => {
     if (editing) return fromTopology(editing.topology, editing.layout);
     if (starter) return fromTopology(starter.topology, starter.layout);
@@ -164,7 +168,7 @@ function Editor({ catalog, editing, starter, onDone, onCancel }: Props) {
         <select id="ttl" className="input w-ttl hide-narrow" value={ttl} onChange={(e) => setTtl(Number(e.target.value))}>
           {ttlChoices.map((h) => (
             <option key={h} value={h}>
-              {h >= 48 ? `${h / 24} days` : `${h} hours`}
+              {lifetime(h)}
             </option>
           ))}
         </select>
@@ -195,10 +199,21 @@ function Editor({ catalog, editing, starter, onDone, onCancel }: Props) {
             onDropPart={addPart}
             onSelect={setSelected}
           />
+          <div className="sheet-foot">
+            <TitleBlock
+              title={name || "Untitled"}
+              fields={[
+                { label: "Owner", value: editing?.owner ?? owner },
+                { label: "Zone", value: catalog.zone },
+                { label: "Lifetime", value: lifetime(ttl) },
+                { label: "Status", value: editing ? "Editing" : "Draft" },
+              ]}
+            />
+          </div>
           {nodes.length === 0 && (
             <div className="canvas-hint">
               <p>
-                Drag a network onto the canvas, then a machine.
+                Drag a network onto the sheet, then a machine.
                 <br />
                 Run a cable between them by dragging from one socket to the other.
               </p>

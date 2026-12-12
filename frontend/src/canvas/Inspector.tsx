@@ -1,4 +1,6 @@
+import { Trash2, X } from "lucide-react";
 import { useState } from "react";
+import { ICON, KindIcon, KIND_NAME } from "../lib/icons";
 import { formatPort } from "../lib/topology";
 import type { Catalog, Finding, PortRule, TopologyNode } from "../types/topology";
 
@@ -20,7 +22,7 @@ export default function Inspector({ node, findings, catalog, onChange, onRemove 
   if (!node) {
     return (
       <aside className="inspector">
-        <h2>Inspector</h2>
+        <h2>Nothing selected</h2>
         <p className="dim">Select a part to edit it. Drag from one socket to another to run a cable.</p>
       </aside>
     );
@@ -32,7 +34,10 @@ export default function Inspector({ node, findings, catalog, onChange, onRemove 
 
   return (
     <aside className="inspector">
-      <h2>{node.kind === "vm" ? "Machine" : node.kind === "publicip" ? "Public address" : node.kind === "loadbalancer" ? "Balancer" : node.kind === "network" ? "Network" : "Internet"}</h2>
+      <h2 className="with-icon">
+        <KindIcon kind={node.kind} />
+        {KIND_NAME[node.kind]}
+      </h2>
 
       {findings.map((f) => (
         <p key={f.rule + f.message} className={`notice ${f.severity === "warn" ? "warn" : ""}`}>
@@ -114,9 +119,9 @@ export default function Inspector({ node, findings, catalog, onChange, onRemove 
             />
           </div>
 
-          <h2>Open ports</h2>
+          <h3>Open ports</h3>
           <div className="row wrap chips">
-            {ports.length === 0 && <span className="chip none">none</span>}
+            {ports.length === 0 && <span className="chip none">None yet</span>}
             {ports.map((p) => (
               <span className="chip" key={`${p.protocol}-${p.public_port}`} title={`from ${p.cidr}`}>
                 {formatPort(p)}
@@ -124,7 +129,7 @@ export default function Inspector({ node, findings, catalog, onChange, onRemove 
                   aria-label={`Close port ${p.public_port}`}
                   onClick={() => onChange({ ports: ports.filter((x) => x !== p) })}
                 >
-                  &times;
+                  <X size={12} strokeWidth={1.5} aria-hidden="true" />
                 </button>
               </span>
             ))}
@@ -219,6 +224,7 @@ export default function Inspector({ node, findings, catalog, onChange, onRemove 
 
       <div className="inspector-foot">
         <button className="btn ghost danger" onClick={onRemove}>
+          <Trash2 {...ICON} />
           Remove from canvas
         </button>
       </div>

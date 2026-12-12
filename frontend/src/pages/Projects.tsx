@@ -1,7 +1,9 @@
+import { Plus } from "lucide-react";
 import { useEffect, useState } from "react";
 import { Dialog, Lamp, statusWords } from "../components/Bits";
 import Thumb from "../components/Thumb";
 import { api } from "../lib/api";
+import { ICON } from "../lib/icons";
 import { timeLeft } from "../lib/topology";
 import type { Catalog, Me, Project, StarterTemplate } from "../types/topology";
 
@@ -48,20 +50,28 @@ export default function Projects({ me, catalog, onOpen, onNew }: Props) {
     p.status === "running" && p.expires_at !== null && new Date(p.expires_at).getTime() - Date.now() < 24 * 3_600_000;
 
   const starters = (
-    <div className="cards">
-      <button className="card" onClick={() => onNew(null)}>
-        <Thumb topology={{ nodes: [], edges: [] }} />
-        <h3>Blank canvas</h3>
-        <p>Start with nothing and drag parts in.</p>
-      </button>
+    <ul className="starters">
       {catalog.templates.map((t) => (
-        <button key={t.id} className="card" onClick={() => onNew(t)}>
-          <Thumb topology={t.topology} layout={t.layout} labels title={t.title} />
-          <h3>{t.title}</h3>
-          <p>{t.description}</p>
-        </button>
+        <li key={t.id}>
+          <button className="starter" onClick={() => onNew(t)}>
+            <Thumb topology={t.topology} layout={t.layout} labels title={t.title} />
+            <span className="starter-text">
+              <span className="starter-title">{t.title}</span>
+              <span className="starter-desc">{t.description}</span>
+            </span>
+          </button>
+        </li>
       ))}
-    </div>
+      <li>
+        <button className="starter blank" onClick={() => onNew(null)}>
+          <Thumb topology={{ nodes: [], edges: [] }} />
+          <span className="starter-text">
+            <span className="starter-title">Blank sheet</span>
+            <span className="starter-desc">Start with nothing and drag parts in.</span>
+          </span>
+        </button>
+      </li>
+    </ul>
   );
 
   return (
@@ -81,6 +91,7 @@ export default function Projects({ me, catalog, onOpen, onNew }: Props) {
         <span className="spacer" />
         {shown.length > 0 && (
           <button className="btn primary" onClick={() => setPicking(true)}>
+            <Plus {...ICON} />
             New project
           </button>
         )}
@@ -92,39 +103,50 @@ export default function Projects({ me, catalog, onOpen, onNew }: Props) {
 
       {projects && shown.length === 0 && (
         <section className="empty">
-          <h2>Nothing on the cluster yet</h2>
-          <p>
-            Start from a template or a blank canvas. You draw the networks and machines, the portal writes the Terraform,
-            and nothing is created until you have read the plan and approved it.
-          </p>
+          <div className="empty-text">
+            <h2>Nothing on the cluster yet</h2>
+            <p>
+              Start from a template or a blank sheet. You draw the networks and machines, the portal writes the
+              Terraform, and nothing is created until you have read the plan and approved it.
+            </p>
+          </div>
           {starters}
         </section>
       )}
 
       {shown.length > 0 && (
-        <div className="project-list" role="list">
-          <div className="project-row head" aria-hidden="true">
+        <ul className="register" aria-label="Projects">
+          <li className="register-row head" aria-hidden="true">
             <span />
             <span>Name</span>
             <span className="wide">Reach it</span>
             <span>Status</span>
-          </div>
+            <span className="num">Expires</span>
+          </li>
           {shown.map((p) => (
-            <button key={p.id} role="listitem" className={`project-row${p.status === "destroyed" ? " gone" : ""}`} onClick={() => onOpen(p)}>
-              <Thumb topology={p.topology} layout={p.layout} />
-              <span className="who">
-                <span className="name">{p.name}</span>
-                <span className="meta">{scope === "all" ? `${p.owner} · ${summary(p)}` : summary(p)}</span>
-              </span>
-              <span className="meta mono wide">{p.outputs.endpoints?.[0]?.hint ?? ""}</span>
-              <span className="state">
-                <Lamp status={p.status} />
-                <span>{statusWords(p.status)}</span>
-                {p.status === "running" && <span className={`meta${soon(p) ? " soon" : ""}`}>{timeLeft(p.expires_at)}</span>}
-              </span>
-            </button>
+            <li key={p.id}>
+              <button className={`register-row${p.status === "destroyed" ? " gone" : ""}`} onClick={() => onOpen(p)}>
+                <Thumb topology={p.topology} layout={p.layout} />
+                <span className="who">
+                  <span className="name">{p.name}</span>
+                  <span className="meta">{scope === "all" ? `${p.owner}, ${summary(p)}` : summary(p)}</span>
+                </span>
+                <span className="wide">
+                  {p.outputs.endpoints?.[0]?.hint ? (
+                    <code>{p.outputs.endpoints[0].hint}</code>
+                  ) : (
+                    <span className="meta">Not reachable yet</span>
+                  )}
+                </span>
+                <span className="state">
+                  <Lamp status={p.status} />
+                  {statusWords(p.status)}
+                </span>
+                <span className={`num meta${soon(p) ? " soon" : ""}`}>{p.status === "running" ? timeLeft(p.expires_at) : ""}</span>
+              </button>
+            </li>
           ))}
-        </div>
+        </ul>
       )}
 
       {gone.length > 0 && (
@@ -134,7 +156,7 @@ export default function Projects({ me, catalog, onOpen, onNew }: Props) {
       )}
 
       {picking && (
-        <Dialog title="New project" lead="Pick a starting point. Everything can be changed on the canvas." wide onClose={() => setPicking(false)}>
+        <Dialog title="New project" lead="Pick a starting point. Everything can be changed on the sheet." wide onClose={() => setPicking(false)}>
           {starters}
         </Dialog>
       )}

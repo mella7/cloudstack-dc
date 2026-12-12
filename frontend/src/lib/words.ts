@@ -52,7 +52,7 @@ export function detailText(event: AuditEvent): string {
       if (["machines", "networks"].includes(k)) return `${value} ${value === "1" ? k.slice(0, -1) : k}`;
       return `${k.replace(/_/g, " ")} ${value}`;
     })
-    .join(" · ");
+    .join(", ");
 }
 
 export function clock(iso: string): string {

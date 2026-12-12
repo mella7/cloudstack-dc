@@ -1,49 +1,48 @@
+import { KindIcon, KIND_NAME } from "../lib/icons";
 import type { NodeKind } from "../types/topology";
 import { DRAG_TYPE } from "./Canvas";
 
-const PARTS: Array<{ kind: NodeKind; label: string; color: string }> = [
-  { kind: "network", label: "Network", color: "var(--c-net)" },
-  { kind: "vm", label: "Machine", color: "var(--silk)" },
-  { kind: "internet", label: "Internet", color: "var(--c-uplink)" },
-  { kind: "loadbalancer", label: "Balancer", color: "var(--c-lb)" },
-  { kind: "publicip", label: "Public address", color: "var(--c-nat)" },
+const PARTS: NodeKind[] = ["network", "vm", "internet", "loadbalancer", "publicip"];
+
+/** Cable colours are the only colour on the sheet, so the key stays in view. */
+const CABLES: Array<[string, string]> = [
+  ["uplink", "To the internet"],
+  ["net", "Machine on a network"],
+  ["lb", "Behind a balancer"],
+  ["nat", "Dedicated address"],
 ];
 
 export default function Rail({ onAdd }: { onAdd: (kind: NodeKind) => void }) {
   return (
     <aside className="rail">
       <h2>Parts</h2>
-      {PARTS.map((part) => (
-        <button
-          key={part.kind}
-          className="part"
-          draggable
-          onDragStart={(e) => {
-            e.dataTransfer.setData(DRAG_TYPE, part.kind);
-            e.dataTransfer.effectAllowed = "move";
-          }}
-          onClick={() => onAdd(part.kind)}
-          title="Drag onto the canvas, or click to add"
-        >
-          <i style={{ background: part.color }} />
-          {part.label}
-        </button>
-      ))}
+      <div className="parts">
+        {PARTS.map((kind) => (
+          <button
+            key={kind}
+            className="part"
+            draggable
+            onDragStart={(e) => {
+              e.dataTransfer.setData(DRAG_TYPE, kind);
+              e.dataTransfer.effectAllowed = "move";
+            }}
+            onClick={() => onAdd(kind)}
+            title="Drag onto the sheet, or click to add"
+          >
+            <KindIcon kind={kind} />
+            {KIND_NAME[kind]}
+          </button>
+        ))}
+      </div>
 
       <div className="legend">
         <h2>Cables</h2>
-        <span>
-          <i style={{ background: "var(--c-uplink)" }} /> To the internet
-        </span>
-        <span>
-          <i style={{ background: "var(--c-net)" }} /> Machine on a network
-        </span>
-        <span>
-          <i style={{ background: "var(--c-lb)" }} /> Behind a balancer
-        </span>
-        <span>
-          <i style={{ background: "var(--c-nat)" }} /> Dedicated address
-        </span>
+        {CABLES.map(([cable, label]) => (
+          <span key={cable}>
+            <i className={`swatch cable-${cable}`} aria-hidden="true" />
+            {label}
+          </span>
+        ))}
       </div>
     </aside>
   );

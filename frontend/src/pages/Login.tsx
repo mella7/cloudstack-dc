@@ -1,5 +1,6 @@
 import { useEffect, useState, type FormEvent } from "react";
 import Thumb from "../components/Thumb";
+import TitleBlock from "../components/TitleBlock";
 import { api, setToken } from "../lib/api";
 import type { Layout, Topology } from "../types/topology";
 
@@ -9,8 +10,8 @@ const SAMPLE: Topology = {
     { id: "inet", kind: "internet", name: "internet" },
     { id: "front", kind: "network", name: "frontend", cidr: "10.1.1.0/24" },
     { id: "back", kind: "network", name: "backend", cidr: "10.1.2.0/24" },
-    { id: "web", kind: "vm", name: "web" },
-    { id: "db", kind: "vm", name: "db" },
+    { id: "web", kind: "vm", name: "web", init: "nginx" },
+    { id: "db", kind: "vm", name: "db", init: "postgres" },
   ],
   edges: [
     { id: "e1", source: "front", target: "inet" },
@@ -63,7 +64,18 @@ export default function Login({ onSignedIn }: { onSignedIn: () => void }) {
   return (
     <main className="signin">
       <section className="signin-story" aria-hidden="true">
-        <Thumb topology={SAMPLE} layout={SAMPLE_LAYOUT} labels className="signin-drawing" />
+        <div className="sheet">
+          <Thumb topology={SAMPLE} layout={SAMPLE_LAYOUT} labels className="signin-drawing" />
+          <TitleBlock
+            title="Two-tier starter"
+            fields={[
+              { label: "Networks", value: "2" },
+              { label: "Machines", value: "2" },
+              { label: "Zone", value: "Lab cluster" },
+              { label: "Lifetime", value: "3 days" },
+            ]}
+          />
+        </div>
         <ol className="steps">
           <li>
             <span className="step-n">1</span>Draw the networks and machines you need
@@ -78,9 +90,7 @@ export default function Login({ onSignedIn }: { onSignedIn: () => void }) {
       </section>
 
       <form onSubmit={submit}>
-        <h1 className="brand">
-          cloudstack<b>-dc</b>
-        </h1>
+        <h1 className="brand">cloudstack-dc</h1>
         <p className="lead">Self-service machines and networks on the lab's CloudStack cluster.</p>
         {error && <p className="notice">{error}</p>}
         <div className="field">
@@ -104,7 +114,7 @@ export default function Login({ onSignedIn }: { onSignedIn: () => void }) {
 
         {dryRun && (
           <div className="demo-users">
-            <p className="hint">Dry run, no cluster attached. Try a demo account</p>
+            <p className="hint">Dry run with no cluster attached. Sign in as a demo user</p>
             <div className="row wrap">
               {[
                 ["alice", "student"],

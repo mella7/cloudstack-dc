@@ -30,7 +30,7 @@ function subline(n: TopologyNode): string {
     case "network":
       return n.cidr ?? "";
     case "vm":
-      return n.init && n.init !== "none" ? n.init : "machine";
+      return n.init && n.init !== "none" ? n.init : "";
     case "loadbalancer":
       return n.algorithm ?? "";
     case "publicip":
@@ -105,7 +105,7 @@ export default function Thumb({ topology, layout, labels = false, className, tit
           <rect className="thumb-strip" x={b.x} y={b.y} width={b.w} height="10" clipPath={`url(#${clip}-${i})`} />
           {labels && (
             <text x={b.x + 18} y={b.y + 48}>
-              {b.kind === "internet" ? "internet" : b.name}
+              {b.kind === "internet" ? "Internet" : b.name}
             </text>
           )}
           {labels && b.sub && (
