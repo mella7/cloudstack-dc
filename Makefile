@@ -1,4 +1,4 @@
-.PHONY: install dev-api dev-web worker test test-backend test-frontend lint e2e validate-hcl clean
+.PHONY: install dev-api dev-web worker test test-backend test-frontend lint e2e validate-hcl screenshots clean
 
 install:
 	cd backend && pip install -r requirements-dev.txt
@@ -29,6 +29,12 @@ lint:
 # Needs `make dev-api` running in another shell.
 e2e:
 	python scripts/e2e.py
+
+# Re-renders docs/img and demo.gif from the running UI. Needs dev-api on an
+# empty portal (make clean first), dev-web, and `pip install playwright pillow`.
+# BROWSER=/usr/bin/brave-browser uses an installed Chromium-based browser.
+screenshots:
+	python scripts/screenshots.py $(if $(BROWSER),--browser $(BROWSER))
 
 # Renders every starter template and checks it against the real provider
 # schema. Needs terraform (or tofu) and access to the provider registry.

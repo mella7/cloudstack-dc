@@ -1,8 +1,10 @@
 import { Handle, Position, type NodeProps, type NodeTypes } from "reactflow";
+import { ACTION_MARK, ACTION_WORD } from "../lib/plan";
 import { formatPort, type PlateData } from "../lib/topology";
 
 /** Every node is a faceplate: a silkscreened kind, a name, a lamp, and for
- * machines a strip of port chips along the bottom edge. */
+ * machines a strip of port chips along the bottom edge. While a plan is
+ * under review, each plate also says what the plan does to it. */
 
 function lampFor(state?: string): string {
   if (!state) return "";
@@ -23,6 +25,11 @@ function Head({ kind, data }: { kind: string; data: PlateData }) {
           {findings.length}
         </span>
       )}
+      {data.plan && (
+        <span className={`plan-mark ${data.plan}`} title={`The plan will ${ACTION_WORD[data.plan]} this`}>
+          {ACTION_MARK[data.plan]} {ACTION_WORD[data.plan]}
+        </span>
+      )}
       {data.live?.state && <span className={`lamp ${lampFor(data.live.state)}`} title={data.live.state} />}
     </div>
   );
@@ -31,7 +38,8 @@ function Head({ kind, data }: { kind: string; data: PlateData }) {
 function frame(kind: string, data: PlateData, selected: boolean): string {
   const findings = data.findings ?? [];
   const flag = findings.some((f) => f.severity === "deny") ? " flag-deny" : findings.length ? " flag-warn" : "";
-  return `plate ${kind}${selected ? " selected" : ""}${flag}`;
+  const plan = data.plan ? ` plan-${data.plan}` : "";
+  return `plate ${kind}${selected ? " selected" : ""}${flag}${plan}${data.planFocus ? " plan-focus" : ""}`;
 }
 
 const In = () => <Handle type="target" position={Position.Left} />;
@@ -84,8 +92,8 @@ function Internet({ data, selected }: NodeProps<PlateData>) {
     <div className={frame("internet", data, selected)}>
       <Head kind="internet" data={data} />
       <div className="plate-body">
-        <span>way out, and the</span>
-        <span>source of public addresses</span>
+        <span>outbound traffic and</span>
+        <span>public addresses</span>
       </div>
       <Out />
     </div>

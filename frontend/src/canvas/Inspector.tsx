@@ -32,10 +32,10 @@ export default function Inspector({ node, findings, catalog, onChange, onRemove 
 
   return (
     <aside className="inspector">
-      <h2>{node.kind === "vm" ? "Machine" : node.kind === "publicip" ? "Public address" : node.kind}</h2>
+      <h2>{node.kind === "vm" ? "Machine" : node.kind === "publicip" ? "Public address" : node.kind === "loadbalancer" ? "Balancer" : node.kind === "network" ? "Network" : "Internet"}</h2>
 
       {findings.map((f) => (
-        <p key={f.rule + f.message} className={`notice ${f.severity === "warn" ? "warn" : ""}`} style={{ marginBottom: 10 }}>
+        <p key={f.rule + f.message} className={`notice ${f.severity === "warn" ? "warn" : ""}`}>
           {f.message}
         </p>
       ))}
@@ -115,7 +115,7 @@ export default function Inspector({ node, findings, catalog, onChange, onRemove 
           </div>
 
           <h2>Open ports</h2>
-          <div className="row wrap" style={{ marginBottom: 10 }}>
+          <div className="row wrap chips">
             {ports.length === 0 && <span className="chip none">none</span>}
             {ports.map((p) => (
               <span className="chip" key={`${p.protocol}-${p.public_port}`} title={`from ${p.cidr}`}>
@@ -129,8 +129,8 @@ export default function Inspector({ node, findings, catalog, onChange, onRemove 
               </span>
             ))}
           </div>
-          <div className="row" style={{ alignItems: "flex-end" }}>
-            <div className="field" style={{ marginBottom: 0, flex: 1 }}>
+          <div className="port-editor">
+            <div className="field">
               <label htmlFor="p-public">Outside</label>
               <input
                 id="p-public"
@@ -140,7 +140,7 @@ export default function Inspector({ node, findings, catalog, onChange, onRemove 
                 onChange={(e) => setDraft({ ...draft, public_port: Number(e.target.value) })}
               />
             </div>
-            <div className="field" style={{ marginBottom: 0, flex: 1 }}>
+            <div className="field">
               <label htmlFor="p-private">Machine</label>
               <input
                 id="p-private"
@@ -153,7 +153,6 @@ export default function Inspector({ node, findings, catalog, onChange, onRemove 
             <select
               aria-label="Protocol"
               className="input"
-              style={{ width: 70 }}
               value={draft.protocol}
               onChange={(e) => setDraft({ ...draft, protocol: e.target.value as PortRule["protocol"] })}
             >
@@ -161,7 +160,7 @@ export default function Inspector({ node, findings, catalog, onChange, onRemove 
               <option>udp</option>
             </select>
           </div>
-          <div className="field" style={{ marginTop: 8 }}>
+          <div className="field">
             <label htmlFor="p-cidr">Allowed from</label>
             <input id="p-cidr" className="input" value={draft.cidr} onChange={(e) => setDraft({ ...draft, cidr: e.target.value })} />
           </div>
@@ -186,8 +185,8 @@ export default function Inspector({ node, findings, catalog, onChange, onRemove 
               <option value="source">source</option>
             </select>
           </div>
-          <div className="row">
-            <div className="field" style={{ flex: 1 }}>
+          <div className="pair">
+            <div className="field">
               <label htmlFor="f-lbpub">Outside port</label>
               <input
                 id="f-lbpub"
@@ -197,7 +196,7 @@ export default function Inspector({ node, findings, catalog, onChange, onRemove 
                 onChange={(e) => onChange({ public_port: Number(e.target.value) })}
               />
             </div>
-            <div className="field" style={{ flex: 1 }}>
+            <div className="field">
               <label htmlFor="f-lbpriv">Machine port</label>
               <input
                 id="f-lbpriv"
@@ -218,8 +217,8 @@ export default function Inspector({ node, findings, catalog, onChange, onRemove 
         </p>
       )}
 
-      <div style={{ marginTop: 22, paddingTop: 14, borderTop: "1px dashed var(--line)" }}>
-        <button className="btn danger" onClick={onRemove}>
+      <div className="inspector-foot">
+        <button className="btn ghost danger" onClick={onRemove}>
           Remove from canvas
         </button>
       </div>

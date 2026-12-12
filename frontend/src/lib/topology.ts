@@ -1,5 +1,5 @@
 import type { Edge, Node } from "reactflow";
-import type { Finding, Layout, NodeKind, PortRule, Topology, TopologyNode } from "../types/topology";
+import type { Action, Finding, Layout, NodeKind, PortRule, Topology, TopologyNode } from "../types/topology";
 
 /** Same table as ALLOWED_LINKS in backend/app/schema.py. A test reads the
  * Python file and fails if the two ever disagree. */
@@ -63,7 +63,15 @@ export interface Live {
   address?: string;
 }
 
-export type PlateData = TopologyNode & { live?: Live; findings?: Finding[]; readOnly?: boolean };
+export type PlateData = TopologyNode & {
+  live?: Live;
+  findings?: Finding[];
+  readOnly?: boolean;
+  /** What the plan under review does to this part, if anything. */
+  plan?: Action;
+  /** The plan line under the pointer belongs to this part. */
+  planFocus?: boolean;
+};
 export type CanvasNode = Node<PlateData>;
 
 export function orient(a: TopologyNode, b: TopologyNode): [TopologyNode, TopologyNode] {
@@ -118,7 +126,7 @@ export function toLayout(nodes: CanvasNode[]): Layout {
 function clean(data: PlateData): TopologyNode {
   const out: Record<string, unknown> = {};
   for (const [key, value] of Object.entries(data)) {
-    if (key === "live" || key === "findings" || key === "readOnly") continue;
+    if (["live", "findings", "readOnly", "plan", "planFocus"].includes(key)) continue;
     if (value === undefined || value === "" || value === null) continue;
     out[key] = value;
   }

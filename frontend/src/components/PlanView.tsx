@@ -8,13 +8,16 @@ interface Props {
   busy: boolean;
   onApprove: () => void;
   onDiscard: () => void;
+  /** Pointer over a planned resource, or null when it leaves. The canvas
+   * uses it to light up the part that resource belongs to. */
+  onHover?: (address: string | null) => void;
 }
 
 /** The approval gate. Shows exactly what Terraform planned, plus the static
  * NAT changes the portal will make through the API, and nothing runs until
  * the user says so. The hash is of the saved plan file: apply refuses to run
  * if that file is no longer the one shown here. */
-export default function PlanView({ job, busy, onApprove, onDiscard }: Props) {
+export default function PlanView({ job, busy, onApprove, onDiscard, onHover }: Props) {
   const plan = job.plan;
   if (!plan) return null;
   const waiting = job.status === "awaiting_approval";
@@ -28,13 +31,13 @@ export default function PlanView({ job, busy, onApprove, onDiscard }: Props) {
         <span className="del">-{plan.counts.delete + plan.counts.replace} destroy</span>
       </div>
       {plan.empty ? (
-        <p className="dim" style={{ padding: 12 }}>
+        <p className="plan-empty">
           Nothing to change. The cluster already matches the drawing.
         </p>
       ) : (
-        <ul>
+        <ul onMouseLeave={() => onHover?.(null)}>
           {plan.changes.map((c) => (
-            <li key={c.address} className={c.action} title={VERB[c.action]}>
+            <li key={c.address} className={c.action} title={VERB[c.action]} onMouseEnter={() => onHover?.(c.address)}>
               <span>{SYMBOL[c.action]}</span>
               <span>{c.address}</span>
             </li>
@@ -50,7 +53,7 @@ export default function PlanView({ job, busy, onApprove, onDiscard }: Props) {
             Discard plan
           </button>
           <span className="spacer" />
-          <span className="mono dim" style={{ fontSize: 11, alignSelf: "center" }} title="SHA-256 of the saved plan">
+          <span className="plan-hash" title="SHA-256 of the saved plan">
             {job.plan_sha256.slice(0, 10)}
           </span>
         </div>

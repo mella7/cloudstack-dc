@@ -147,22 +147,21 @@ function Editor({ catalog, editing, starter, onDone, onCancel }: Props) {
   const ttlChoices = [24, 72, 168].filter((h) => h <= catalog.policy.ttl.max_hours);
 
   return (
-    <div style={{ display: "grid", gridTemplateRows: "auto minmax(0, 1fr)", minHeight: 0 }}>
-      <div className="topbar" style={{ height: 54 }}>
-        <span className="silk">{editing ? "Editing" : "New project"}</span>
+    <div className="screen">
+      <div className="subbar">
+        <span className="subbar-label">{editing ? "Editing" : "New project"}</span>
         <input
-          className="input"
-          style={{ width: 200 }}
+          className="input w-name"
           placeholder="project-name"
           aria-label="Project name"
           value={name}
           disabled={Boolean(editing)}
           onChange={(e) => setName(e.target.value.toLowerCase())}
         />
-        <label className="silk hide-narrow" htmlFor="ttl">
+        <label className="subbar-label hide-narrow" htmlFor="ttl">
           Lifetime
         </label>
-        <select id="ttl" className="input hide-narrow" style={{ width: 110 }} value={ttl} onChange={(e) => setTtl(Number(e.target.value))}>
+        <select id="ttl" className="input w-ttl hide-narrow" value={ttl} onChange={(e) => setTtl(Number(e.target.value))}>
           {ttlChoices.map((h) => (
             <option key={h} value={h}>
               {h >= 48 ? `${h / 24} days` : `${h} hours`}
@@ -170,7 +169,12 @@ function Editor({ catalog, editing, starter, onDone, onCancel }: Props) {
           ))}
         </select>
         <span className="spacer" />
-        {validation && <Meters held={validation.usage} quota={validation.quota} />}
+        {validation && (
+          <div className="after" title="What you would hold once this plan is applied">
+            <span className="subbar-label hide-narrow">After this change</span>
+            <Meters held={validation.usage} quota={validation.quota} />
+          </div>
+        )}
         <button className="btn" onClick={onCancel}>
           Cancel
         </button>
@@ -230,7 +234,7 @@ function Editor({ catalog, editing, starter, onDone, onCancel }: Props) {
                 ) : (
                   <span>{f.message}</span>
                 )}
-                <span className="dim mono" style={{ fontSize: 11 }}>
+                <span className="rule">
                   {f.rule}
                 </span>
               </li>
@@ -238,13 +242,13 @@ function Editor({ catalog, editing, starter, onDone, onCancel }: Props) {
             {validation && problems === 0 && !error && (
               <li>
                 <span className="lamp ok" />
-                Ready to plan. Nothing is created until you approve the plan.
+                Ready to plan. Nothing is created until you approve the plan
               </li>
             )}
             {!validation && !error && (
               <li className="dim">
                 <span className="lamp" />
-                Checks run as you draw.
+                Checks run as you draw
               </li>
             )}
           </ul>

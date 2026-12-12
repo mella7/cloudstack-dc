@@ -46,7 +46,7 @@ export default function App() {
   }, [view, signedIn, loadMe]);
 
   if (!signedIn) return <Login onSignedIn={() => setSignedIn(true)} />;
-  if (!me || !catalog) return <div className="signin dim">Loading.</div>;
+  if (!me || !catalog) return <div className="loading">Loading</div>;
 
   const saveKey = async () => {
     setKeyError(null);
@@ -64,12 +64,14 @@ export default function App() {
         <span className="brand">
           cloudstack<b>-dc</b>
         </span>
-        <span className="tag hide-narrow">{catalog.zone}</span>
-        {catalog.dry_run && (
-          <span className="tag amber" title="No cluster is attached. Terraform and CloudStack are simulated.">
-            dry run
-          </span>
-        )}
+        <span className="zone hide-narrow" title="CloudStack zone">
+          {catalog.zone}
+          {catalog.dry_run && (
+            <span className="dry" title="No cluster is attached. Terraform and CloudStack are simulated.">
+              dry run
+            </span>
+          )}
+        </span>
         <nav className="nav">
           <button aria-current={view.name !== "activity" ? "page" : undefined} onClick={() => setView({ name: "projects" })}>
             Projects
@@ -79,18 +81,20 @@ export default function App() {
           </button>
         </nav>
         <span className="spacer" />
-        <Meters held={me.usage} quota={me.quota} />
+        {/* The designer shows its own meters, with the change counted in. */}
+        {view.name !== "designer" && <Meters held={me.usage} quota={me.quota} />}
         <button
-          className="btn"
+          className="btn user"
+          title={me.has_ssh_key ? "Profile and SSH key" : "No SSH key yet: machines are only reachable through the console"}
           onClick={() => {
             setKey(me.ssh_public_key);
             setProfile(true);
           }}
         >
-          <span className={`lamp ${me.has_ssh_key ? "ok" : "busy"}`} style={{ marginRight: 7 }} />
           {me.username}
+          {!me.has_ssh_key && <span className="user-note">no key</span>}
         </button>
-        <button className="btn hide-narrow" onClick={signOut}>
+        <button className="btn ghost hide-narrow" onClick={signOut}>
           Sign out
         </button>
       </header>
@@ -134,9 +138,7 @@ export default function App() {
           onClose={() => setProfile(false)}
         >
           {keyError && (
-            <p className="notice" style={{ marginBottom: 12 }}>
-              {keyError}
-            </p>
+            <p className="notice">{keyError}</p>
           )}
           <div className="field">
             <label htmlFor="ssh-key">SSH public key</label>
@@ -148,7 +150,7 @@ export default function App() {
               onChange={(e) => setKey(e.target.value)}
             />
           </div>
-          <p className="dim" style={{ fontSize: 12.5 }}>
+          <p className="hint">
             Installed on every machine you create from now on. Without one, machines are only reachable through the
             console.
           </p>

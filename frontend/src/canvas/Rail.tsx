@@ -31,18 +31,18 @@ export default function Rail({ onAdd }: { onAdd: (kind: NodeKind) => void }) {
       ))}
 
       <div className="legend">
-        <h2 style={{ margin: "8px 0 2px" }}>Cables</h2>
+        <h2>Cables</h2>
         <span>
-          <i style={{ background: "var(--c-uplink)" }} /> way out to the internet
+          <i style={{ background: "var(--c-uplink)" }} /> To the internet
         </span>
         <span>
-          <i style={{ background: "var(--c-net)" }} /> machine on a network
+          <i style={{ background: "var(--c-net)" }} /> Machine on a network
         </span>
         <span>
-          <i style={{ background: "var(--c-lb)" }} /> behind a balancer
+          <i style={{ background: "var(--c-lb)" }} /> Behind a balancer
         </span>
         <span>
-          <i style={{ background: "var(--c-nat)" }} /> dedicated address
+          <i style={{ background: "var(--c-nat)" }} /> Dedicated address
         </span>
       </div>
     </aside>
