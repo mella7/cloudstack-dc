@@ -41,12 +41,14 @@ plan shows only what is still missing.
 
 ## Frontend
 
-35 tests with Vitest. `src/lib/contract.test.ts` is the one to know: it
+37 tests with Vitest. `src/lib/contract.test.ts` is the one to know: it
 reads `ALLOWED_LINKS` out of `backend/app/schema.py` and checks the
 TypeScript table against it for every pair of node kinds, so the canvas
 cannot offer a cable the server will refuse. `src/lib/plan.test.ts` pins
 how planned resources are matched back to the parts they belong to, using
-the same naming rule as the generator's `tf_id`.
+the same naming rule as the generator's `tf_id`. `src/lib/theme.test.ts`
+checks that the theme follows the system until one is picked, and that a
+picked one survives a reload.
 
 ## Screenshots
 
@@ -54,6 +56,8 @@ the same naming rule as the generator's `tf_id`.
 not taken by hand. With `make clean`, `make dev-api` and `make dev-web`
 running, `make screenshots` signs in with the demo accounts, walks through
 drawing, a guardrail, the plan and the apply, and rewrites every image.
+The tour runs in the dark theme and also saves `running-light.png`, which
+the README shows to readers on a light GitHub theme.
 
 ## End to end
 

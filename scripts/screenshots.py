@@ -1,6 +1,9 @@
 #!/usr/bin/env python3
 """Re-render the screenshots in docs/img and the README's demo.gif.
 
+The tour runs in the dark theme; running-light.png is the one light copy,
+for the README's <picture> to show readers on a light GitHub.
+
 Drives the real UI in a headless browser against a dry-run portal, so the
 pictures always match the code. Start from an empty portal, or the project
 list will not look like a first visit:
@@ -105,6 +108,10 @@ def tour(page: Page, cam: Camera, url: str, name: str) -> None:
 
     page.locator(".statusline").get_by_text("Running", exact=True).wait_for(timeout=120_000)
     cam.shot("running", hold=3000, settle=2500)
+    # The same screen in the light theme, for readers on a light GitHub.
+    page.emulate_media(color_scheme="light")
+    cam.shot("running-light", settle=600)
+    page.emulate_media(color_scheme="dark")
     page.get_by_role("tab", name="Machines").click()
     cam.shot("machines", settle=800)
     page.get_by_role("tab", name="Terraform").click()

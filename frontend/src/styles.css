@@ -9,35 +9,48 @@
  * Spacing uses 4 8 16 24 32 48 64 96 and nothing else. Sizes of controls sit
  * on the 8px grid. Type: 12 13 14 16 20 24 32. */
 
+/* Light is the drawing on paper; dark is the same drawing on a dark sheet,
+   for long sessions and dim labs. Both are chosen from the same roles, so a
+   component never needs to know which one is on. The theme follows the
+   system until someone picks one with the switch in the top bar. */
 :root {
-  --page: #f4f5f6;
-  --sheet: #ffffff;
-  --raised: #eceef0;
-  --wash: #f8f9fa;
-  --line: rgba(22, 24, 29, 0.1);
-  --line-strong: rgba(22, 24, 29, 0.2);
-  --ink: #16181d;
+  color-scheme: light;
+  --page: #eef0f2;
+  --sheet: #fbfbfc;
+  --raised: #e6e9ec;
+  --wash: #f4f5f7;
+  --line: rgba(22, 24, 29, 0.12);
+  --line-strong: rgba(22, 24, 29, 0.22);
+  --line-hover: rgba(22, 24, 29, 0.36);
+  --edge: #8f969f;
+  --idle: #bcc2c9;
+  --ink: #15171b;
   --ink-hover: #2c3038;
-  --text-2: #4b515a;
-  --text-3: #686e77;
+  --on-ink: #ffffff;
+  --text-2: #3d434b;
+  --text-3: #575d66;
 
   /* The one accent: drafting blue. */
   --accent: #1d5fd1;
-  --accent-soft: rgba(29, 95, 209, 0.1);
+  --accent-soft: rgba(29, 95, 209, 0.12);
 
   /* Cables carry meaning, so they keep colour. Plain network wiring is
      slate, so blue is never mistaken for a selection. */
   --c-uplink: #c98500;
-  --c-net: #7b8794;
+  --c-net: #6f7b89;
   --c-lb: #0f9488;
   --c-nat: #d4447a;
+  --grid-dot: #c4c9cf;
 
   --ok: #1e9e5a;
   --ok-ink: #15703f;
   --busy: #d18f00;
-  --busy-ink: #8a5a00;
+  --busy-ink: #7f5300;
   --bad: #d6332c;
-  --bad-ink: #b0241e;
+  --bad-ink: #a8221c;
+
+  --scrim: rgba(22, 24, 29, 0.36);
+  --float: 0 16px 48px rgba(22, 24, 29, 0.18);
 
   --sans: "Barlow", system-ui, -apple-system, "Segoe UI", sans-serif;
   --mono: "IBM Plex Mono", ui-monospace, "SFMono-Regular", Menlo, monospace;
@@ -48,6 +61,43 @@
   --r-dialog: 12px;
   --ease: cubic-bezier(0.22, 1, 0.36, 1);
   --fast: 120ms;
+}
+
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --page: #121315;
+  --sheet: #1a1b1e;
+  --raised: #2a2c30;
+  --wash: #202226;
+  --line: rgba(236, 237, 240, 0.1);
+  --line-strong: rgba(236, 237, 240, 0.18);
+  --line-hover: rgba(236, 237, 240, 0.32);
+  --edge: #5d636b;
+  --idle: #4a4f56;
+  --ink: #eceef1;
+  --ink-hover: #ffffff;
+  --on-ink: #15171b;
+  --text-2: #c2c6cc;
+  --text-3: #9ba1a9;
+
+  --accent: #6f9ff5;
+  --accent-soft: rgba(111, 159, 245, 0.16);
+
+  --c-uplink: #e6b443;
+  --c-net: #8d99a8;
+  --c-lb: #35b8aa;
+  --c-nat: #ec6f9b;
+  --grid-dot: #34373c;
+
+  --ok: #45c584;
+  --ok-ink: #6fd6a0;
+  --busy: #e0a52c;
+  --busy-ink: #eab95a;
+  --bad: #ef5a55;
+  --bad-ink: #f6837f;
+
+  --scrim: rgba(0, 0, 0, 0.55);
+  --float: 0 16px 48px rgba(0, 0, 0, 0.5);
 }
 
 *,
@@ -66,7 +116,7 @@ body,
 body {
   background: var(--page);
   color: var(--ink);
-  font: 400 14px/20px var(--sans);
+  font: 400 15px/22px var(--sans);
   font-variant-numeric: tabular-nums;
   -webkit-font-smoothing: antialiased;
   text-rendering: optimizeLegibility;
@@ -95,7 +145,7 @@ code,
 pre,
 .code {
   font-family: var(--mono);
-  font-size: 13px;
+  font-size: 14px;
 }
 
 :focus-visible {
@@ -121,7 +171,7 @@ pre,
 }
 
 .hint {
-  font-size: 13px;
+  font-size: 14px;
   color: var(--text-3);
 }
 
@@ -204,7 +254,7 @@ pre,
 
 .btn.small {
   padding: 0 8px;
-  font-size: 13px;
+  font-size: 14px;
 }
 
 .btn.block {
@@ -215,11 +265,11 @@ pre,
 .btn.primary {
   background: var(--ink);
   border-color: var(--ink);
-  color: #fff;
+  color: var(--on-ink);
 }
 
 .btn.primary svg {
-  color: #fff;
+  color: var(--on-ink);
 }
 
 .btn.primary:hover:not(:disabled) {
@@ -230,6 +280,11 @@ pre,
 .btn.ghost {
   background: transparent;
   border-color: transparent;
+}
+
+.btn.icon-only {
+  width: 32px;
+  padding: 0;
 }
 
 .btn.danger {
@@ -258,7 +313,7 @@ pre,
 }
 
 .field label {
-  font-size: 13px;
+  font-size: 14px;
   font-weight: 500;
   color: var(--text-2);
 }
@@ -279,7 +334,7 @@ pre,
 }
 
 .input:hover:not(:disabled) {
-  border-color: rgba(22, 24, 29, 0.32);
+  border-color: var(--line-hover);
 }
 
 .input:focus,
@@ -308,7 +363,7 @@ textarea.input {
 #p-cidr,
 .w-name {
   font-family: var(--mono);
-  font-size: 13px;
+  font-size: 14px;
 }
 
 .notice {
@@ -334,7 +389,7 @@ textarea.input {
   width: 8px;
   height: 8px;
   border-radius: 50%;
-  background: #c3c8cf;
+  background: var(--idle);
 }
 
 .lamp.ok {
@@ -372,7 +427,7 @@ textarea.input {
 }
 
 .meter-label {
-  font-size: 12px;
+  font-size: 13px;
   line-height: 16px;
   color: var(--text-3);
 }
@@ -407,7 +462,7 @@ textarea.input {
 
 .count {
   margin-left: 4px;
-  font-size: 12px;
+  font-size: 13px;
   line-height: 16px;
   color: var(--text-2);
 }
@@ -451,7 +506,7 @@ textarea.input {
   display: flex;
   align-items: center;
   gap: 8px;
-  font-size: 13px;
+  font-size: 14px;
   color: var(--text-3);
 }
 
@@ -463,7 +518,7 @@ textarea.input {
   border-radius: var(--r-tag);
   background: rgba(209, 143, 0, 0.12);
   color: var(--busy-ink);
-  font-size: 12px;
+  font-size: 13px;
   font-weight: 500;
 }
 
@@ -498,7 +553,7 @@ textarea.input {
 
 .btn.user .user-note {
   color: var(--busy-ink);
-  font-size: 12px;
+  font-size: 13px;
 }
 
 .screen {
@@ -508,7 +563,7 @@ textarea.input {
 }
 
 .subbar-label {
-  font-size: 13px;
+  font-size: 14px;
   color: var(--text-3);
   white-space: nowrap;
 }
@@ -624,14 +679,14 @@ textarea.input {
 
 .thumb-plate rect {
   fill: var(--sheet);
-  stroke: #9aa1aa;
+  stroke: var(--edge);
   stroke-width: 1px;
   vector-effect: non-scaling-stroke;
 }
 
 .thumb-plate .thumb-strip {
   stroke: none;
-  fill: #c3c8cf;
+  fill: var(--idle);
 }
 
 .thumb-plate.network .thumb-strip {
@@ -682,7 +737,7 @@ textarea.input {
 
 .thumb-ghost {
   fill: none;
-  stroke: #9aa1aa;
+  stroke: var(--edge);
   stroke-width: 1.5px;
   stroke-dasharray: 4 4;
 }
@@ -758,7 +813,7 @@ textarea.input {
   border: 1px solid var(--ink);
   border-radius: var(--r-tag);
   color: var(--ink);
-  font-size: 13px;
+  font-size: 14px;
   font-weight: 600;
 }
 
@@ -835,7 +890,7 @@ textarea.input {
   padding-top: 8px;
   padding-bottom: 8px;
   background: var(--wash);
-  font-size: 12px;
+  font-size: 13px;
   font-weight: 500;
   line-height: 16px;
   color: var(--text-3);
@@ -870,7 +925,7 @@ button.register-row:focus-visible {
 }
 
 .meta {
-  font-size: 13px;
+  font-size: 14px;
   color: var(--text-3);
 }
 
@@ -1013,7 +1068,7 @@ button.register-row:focus-visible {
 
 .rail h2 {
   margin-bottom: 8px;
-  font-size: 13px;
+  font-size: 14px;
   font-weight: 600;
   color: var(--text-3);
 }
@@ -1065,7 +1120,7 @@ button.register-row:focus-visible {
   display: flex;
   align-items: center;
   gap: 8px;
-  font-size: 13px;
+  font-size: 14px;
   color: var(--text-2);
 }
 
@@ -1268,14 +1323,14 @@ button.register-row:focus-visible {
 }
 
 .title-block dt {
-  font-size: 12px;
+  font-size: 13px;
   line-height: 16px;
   color: var(--text-3);
 }
 
 .title-block dd {
   margin: 0;
-  font-size: 13px;
+  font-size: 14px;
   line-height: 20px;
   white-space: nowrap;
   overflow: hidden;
@@ -1330,7 +1385,7 @@ button.register-row:focus-visible {
   min-width: 192px;
   max-width: 256px;
   background: var(--sheet);
-  border: 1px solid #9aa1aa;
+  border: 1px solid var(--edge);
   border-radius: var(--r-panel);
   transition: border-color var(--fast) var(--ease), outline-color var(--fast) var(--ease);
 }
@@ -1379,7 +1434,7 @@ button.register-row:focus-visible {
 .plate-body {
   display: grid;
   padding: 8px 16px;
-  font-size: 13px;
+  font-size: 14px;
   color: var(--text-2);
 }
 
@@ -1403,8 +1458,8 @@ button.register-row:focus-visible {
   padding: 0 4px;
   border-radius: 8px;
   background: var(--busy);
-  color: #fff;
-  font-size: 12px;
+  color: var(--on-ink);
+  font-size: 13px;
   font-weight: 600;
   line-height: 1;
 }
@@ -1420,7 +1475,7 @@ button.register-row:focus-visible {
   height: 20px;
   padding: 0 4px;
   border-radius: var(--r-tag);
-  font-size: 12px;
+  font-size: 13px;
   font-weight: 600;
   white-space: nowrap;
 }
@@ -1465,7 +1520,7 @@ button.register-row:focus-visible {
   width: 10px;
   height: 10px;
   background: var(--sheet);
-  border: 2px solid #9aa1aa;
+  border: 2px solid var(--edge);
 }
 
 .react-flow__handle:hover {
@@ -1544,6 +1599,10 @@ button.register-row:focus-visible {
 
 .react-flow__attribution {
   display: none;
+}
+
+.react-flow__background circle {
+  fill: var(--grid-dot);
 }
 
 /* ---- project detail --------------------------------------------------------- */
@@ -1726,7 +1785,7 @@ button.register-row:focus-visible {
 
 .endpoint small {
   grid-column: 1;
-  font-size: 12px;
+  font-size: 13px;
   color: var(--text-3);
 }
 
@@ -1743,7 +1802,7 @@ button.register-row:focus-visible {
 }
 
 .kv dt {
-  font-size: 13px;
+  font-size: 14px;
   color: var(--text-3);
 }
 
@@ -1814,7 +1873,7 @@ pre.code {
 }
 
 .events time {
-  font-size: 13px;
+  font-size: 14px;
   color: var(--text-3);
 }
 
@@ -1848,7 +1907,7 @@ pre.code {
 }
 
 .event-detail {
-  font-size: 13px;
+  font-size: 14px;
   color: var(--text-3);
   text-align: right;
 }
@@ -1880,7 +1939,7 @@ pre.code {
   padding: 8px 24px;
   background: var(--wash);
   border-bottom: 1px solid var(--line);
-  font-size: 12px;
+  font-size: 13px;
   font-weight: 500;
   line-height: 16px;
   color: var(--text-3);
@@ -1974,7 +2033,7 @@ pre.code {
   display: grid;
   place-items: center;
   padding: 24px;
-  background: rgba(22, 24, 29, 0.32);
+  background: var(--scrim);
   animation: fade 160ms var(--ease);
 }
 
@@ -1985,7 +2044,7 @@ pre.code {
   overflow-y: auto;
   background: var(--sheet);
   border-radius: var(--r-dialog);
-  box-shadow: 0 16px 48px rgba(22, 24, 29, 0.16);
+  box-shadow: var(--float);
   animation: rise 220ms var(--ease);
 }
 

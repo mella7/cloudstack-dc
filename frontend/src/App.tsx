@@ -1,8 +1,9 @@
-import { KeyRound } from "lucide-react";
+import { KeyRound, Moon, Sun } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
 import { Dialog, Meters } from "./components/Bits";
 import { api, hasToken, setToken, whenSignedOut } from "./lib/api";
 import { ICON } from "./lib/icons";
+import { currentTheme, setTheme, type Theme } from "./lib/theme";
 import Activity from "./pages/Activity";
 import Designer from "./pages/Designer";
 import Login from "./pages/Login";
@@ -24,6 +25,13 @@ export default function App() {
   const [profile, setProfile] = useState(false);
   const [key, setKey] = useState("");
   const [keyError, setKeyError] = useState<string | null>(null);
+  const [theme, setThemeState] = useState<Theme>(currentTheme);
+
+  const flipTheme = () => {
+    const next = theme === "dark" ? "light" : "dark";
+    setTheme(next);
+    setThemeState(next);
+  };
 
   const signOut = useCallback(() => {
     setToken(null);
@@ -83,6 +91,14 @@ export default function App() {
         <span className="spacer" />
         {/* The designer shows its own meters, with the change counted in. */}
         {view.name !== "designer" && <Meters held={me.usage} quota={me.quota} />}
+        <button
+          className="btn ghost icon-only"
+          onClick={flipTheme}
+          aria-label={theme === "dark" ? "Switch to light theme" : "Switch to dark theme"}
+          title={theme === "dark" ? "Switch to light theme" : "Switch to dark theme"}
+        >
+          {theme === "dark" ? <Sun {...ICON} /> : <Moon {...ICON} />}
+        </button>
         <button
           className="btn ghost user"
           title={me.has_ssh_key ? "Profile and SSH key" : "No SSH key yet: machines are only reachable through the console"}

@@ -44,7 +44,23 @@ see what the policy says about it.
 | **Day two** | Start, stop, reboot, console, edit and re-plan, extend lifetime, destroy. Projects expire and clean themselves up. |
 | **Operations** | Audit trail, Prometheus metrics, resumable log streaming, failure injection for testing the unhappy path. |
 
-![A running project: live machine state on the canvas, the applied plan and connection details](docs/img/running.png)
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/img/running.png">
+  <img alt="A running project: live machine state on the canvas, the applied plan and connection details" src="docs/img/running-light.png">
+</picture>
+
+### The interface
+
+The portal is drawn like a wiring sheet. Parts are symbols with a name, cables
+are coloured by what they connect, and a title block under each drawing says
+which project it is, who owns it, where it runs, when it expires and which plan
+it is waiting on. Colour is only used where it means something: cables, status
+lamps and the revision marks a plan puts on each part. Blue always means
+selected.
+
+It comes in a light and a dark theme. It follows the system setting until you
+pick one with the switch in the top bar, and that choice is remembered in the
+browser.
 
 ## The parts worth reading
 
@@ -127,7 +143,7 @@ and the reasoning behind each choice in [docs/DECISIONS.md](docs/DECISIONS.md).
 | Generated HCL matches the provider schema | `terraform validate` on every template, provider 0.6.0 | yes |
 | Plan, hash and escaping against a real binary | 9 more tests that plan every template offline | yes |
 | Whole flow over real HTTP with two users | [`scripts/e2e.py`](scripts/e2e.py), 30 checks | yes |
-| Canvas logic and components | 26 frontend tests | yes |
+| Canvas logic, plan overlay, theme and components | 37 frontend tests | yes |
 | Frontend and backend agree on which links are legal | a test that reads the Python table from TypeScript | yes |
 | Against a physical cluster | [docs/HARDWARE.md](docs/HARDWARE.md), a 14-step checklist | manual |
 
@@ -167,9 +183,12 @@ backend/app/
   worker.py       job loop and lifetime reaper
   routes/         HTTP API
 frontend/src/
-  canvas/         React Flow nodes, palette, inspector
-  pages/          designer, project detail, activity
-  lib/            API client, canvas-to-topology conversion
+  canvas/         React Flow parts, palette, inspector
+  components/     title block, thumbnails, plan review, run log
+  pages/          sign in, projects, designer, project detail, activity
+  lib/            API client, canvas-to-topology conversion, plan overlay,
+                  readable audit events, icons, theme
+  styles.css      both themes, from one set of colour roles
 scripts/e2e.py    end-to-end check over HTTP
 docs/             architecture, decisions, security, testing, hardware
 ```
